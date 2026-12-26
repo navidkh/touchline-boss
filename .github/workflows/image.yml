@@ -1,0 +1,73 @@
+# Tests every push. Publishes an image only when VERSION holds a number that isn't published yet.
+name: Image
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: image-${{ github.ref }}
+
+env:
+  IMAGE: ghcr.io/navidkh/touchline-boss
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read VERSION
+        id: ver
+        run: |
+          v=$(tr -d '[:space:]' < VERSION)
+          echo "$v" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' || { echo "::error::VERSION must look like 1.0.1"; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - run: node test.js
+      - name: Build and smoke test
+        run: |
+          docker build -t game:ci .
+          sudo mkdir -p /tmp/saves
+          docker run -d --name game -p 18080:8080 -v /tmp/saves:/data game:ci
+          for i in $(seq 1 20); do curl -fsS localhost:18080/health && break; sleep 1; done
+          test "$(curl -fsS localhost:18080/api/version)" = "${{ steps.ver.outputs.version }}"
+          curl -fsS localhost:18080/ | grep -q 'Touchline Boss'
+          curl -fsS -X PUT -H 'X-Game: 1' -d '{"at":1}' localhost:18080/api/save/1
+          docker restart game && sleep 2
+          curl -fsS localhost:18080/api/save/1 | grep -q '"at":1'
+      - if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Is this version new?
+        id: new
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          if docker manifest inspect "$IMAGE:${{ steps.ver.outputs.version }}" > /dev/null 2>&1; then
+            echo "::notice::Version ${{ steps.ver.outputs.version }} is already published. Raise the number in VERSION to release."
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.new.outputs.publish == 'true'
+        uses: docker/setup-qemu-action@v3
+      - if: steps.new.outputs.publish == 'true'
+        uses: docker/setup-buildx-action@v3
+      - if: steps.new.outputs.publish == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ steps.ver.outputs.version }}
+            ${{ env.IMAGE }}:latest
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.version=${{ steps.ver.outputs.version }}

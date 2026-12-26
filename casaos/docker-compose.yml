@@ -1,0 +1,30 @@
+name: touchline-boss
+services:
+  touchline-boss:
+    image: ghcr.io/navidkh/touchline-boss:1.0.0
+    container_name: touchline-boss
+    restart: unless-stopped
+    environment:
+      PASSWORD: ""
+    ports:
+      - target: 8080
+        published: "8095"
+        protocol: tcp
+    volumes:
+      - type: bind
+        source: /DATA/AppData/touchline-boss
+        target: /data
+x-casaos:
+  architectures: [amd64, arm64]
+  main: touchline-boss
+  category: Games
+  title:
+    en_us: Touchline Boss
+  tagline:
+    en_us: Football manager game
+  description:
+    en_us: Run a football club. Careers are saved in /DATA/AppData/touchline-boss.
+  icon: https://raw.githubusercontent.com/navidkh/touchline-boss/main/web/icon.png
+  index: /
+  port_map: "8095"
+  scheme: http
