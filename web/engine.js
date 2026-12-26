@@ -543,7 +543,7 @@ function finishDay(played) {
   const type = S.cal[S.day][0], cup = type === 'C', ko = isCup(), rnd = S.cal[S.day][1], last = S.cal.filter(x => x[0] === 'C').length - 1;
   let mine = null;
   for (const [f, M] of played) { applyMatch(M, f); if (M.h === S.me || M.a === S.me) mine = M; }
-  const c = club(S.me); let gate = 0;
+  const c = club(S.me), conf0 = S.conf; let gate = 0;
   if (mine && (mine.h === S.me)) { gate = (mine.att || attendance(mine.h, mine.a, ko)) * ticket() * S.tp; money(gate, 'Gate receipts'); money(Math.round(gate / (ticket() * S.tp) * facility(c).spend), 'Shops, food and boxes'); }
   money(sponsorOf(c), 'Sponsors'); money(-wageBill(S.me), 'Wages'); money(-upkeep(c), 'Upkeep');
   business(mine);
@@ -551,7 +551,7 @@ function finishDay(played) {
     const prize = [1000, 400, 200, 90, 40, 20][last - rnd] * 1000 * rich();
     if (mine) { const w = winner(mine) === S.me; if (w) { money(prize, 'Prize money'); } S.conf += w ? 3 : rnd < 2 && club(mine.h === S.me ? mine.a : mine.h).q < c.q - 4 ? -4 : 0; }
     const win = S.cup.r[rnd].map(f => (f[4] || [f[2], f[3]])).map((s, i) => S.cup.r[rnd][i][s[0] > s[1] ? 0 : 1]);
-    if (rnd === last) { S.cup.win = win[0]; if (win[0] === S.me) { S.trophies.push([S.season, world().cup]); S.conf += 15; mail(`You won the ${world().cup}`, 'The open-top bus is booked. The board are delighted.'); } }
+    if (rnd === last) { S.cup.win = win[0]; if (win[0] === S.me) { trophy(world().cup, 6); S.conf += 15; mail(`You won the ${world().cup}`, 'The open-top bus is booked. The board are delighted.'); } }
     else {
       S.cup.r.push(drawCup(rnd === 0 ? [...win, ...S.cup.bye] : win));
       const n = S.cup.r[rnd + 1].find(f => f[0] === S.me || f[1] === S.me);
@@ -564,7 +564,7 @@ function finishDay(played) {
     const ps = posOf(S.me); if (leagueRound() > 4) S.conf += clamp((S.target - ps) * .25, -1.6, 1);
   }
   if (c.bal < 0) { S.conf -= 2; if (S.day % 4 === 0) mail('The club is in debt', 'The board want the overdraft cleared. Sell players or cut the wage bill.'); }
-  S.conf = clamp(S.conf, 0, 100);
+  if (S.conf < conf0) S.conf += (conf0 - S.conf) * .05 * S.life.home; S.conf = clamp(S.conf, 0, 100);
   matchday(played, mine, type);
   weekly(); S.day++; S.tick++; jobDay();
   if (windowOpen()) { aiMarket(); offers(); }
@@ -589,7 +589,7 @@ function asia(r, mine) { // after a Champions League Elite match day
     next(q.flatMap(t => [0, 1, 2, 3].map(i => [t[i], t[7 - i], -1, -1, null])));
   } else if (r > 7) {
     const v = S.acl.ko[r - 8].map(f => { const s = f[4] || [f[2], f[3]]; return s[0] > s[1] ? f[0] : f[1]; });
-    if (r === 11) { S.acl.win = v[0]; if (won) { S.trophies.push([S.season, world().cont.name]); S.conf += 25; mail(`You are champions of ${world().cont.of}`, `${club(S.me).name} have won the ${world().cont.name}.`); } }
+    if (r === 11) { S.acl.win = v[0]; if (won) { trophy(world().cont.name, 15); S.conf += 25; mail(`You are champions of ${world().cont.of}`, `${club(S.me).name} have won the ${world().cont.name}.`); } }
     else next(r === 8 ? shuffle(v.slice(0, 4)).map((a, i) => [a, v[4 + i], -1, -1, null]) : drawCup(v));
   }
 }
@@ -603,10 +603,10 @@ function weekly() {
   for (const p of Object.values(S.players)) {
     const me = p.cl === S.me, c = p.cl >= 0 ? club(p.cl) : null, rest = me && S.trf === 4;
     p.fit = Math.min(100, p.fit + (100 - p.fit) * (rest || (me && S.prep === 4) ? .82 : .66 + (me ? S.staff.ph * .03 : 0)) + 5); if (me && p.inj > 1 && R() < S.staff.ph * .07) p.inj--; if (p.inj) p.inj--;
-    p.mor += (68 - p.mor) * .05;
+    p.mor += (68 + (me ? S.life.car * 1.5 : 0) - p.mor) * .05;
     const o = ovr(p), tr = c ? c.trn : 1, before = o;
     if (p.a < 30 && o < p.pot) {
-      const pr = (p.a < 20 ? .3 : p.a < 23 ? .23 : p.a < 26 ? .14 : .07) * (.7 + tr * .13) * (p.ap > S.day * .4 ? 1.35 : .85) * (rest ? .5 : 1) * (p.ln >= 0 ? 1.2 : 1) * (me && S.prep === 4 ? .7 : 1) * (me ? .94 + S.staff.co * .06 : 1);
+      const pr = (p.a < 20 ? .3 : p.a < 23 ? .23 : p.a < 26 ? .14 : .07) * (.7 + tr * .13) * (p.ap > S.day * .4 ? 1.35 : .85) * (rest ? .5 : 1) * (p.ln >= 0 ? 1.2 : 1) * (me && S.prep === 4 ? .7 : 1) * (me ? .94 + S.staff.co * .06 + S.life.lic * .05 : 1);
       if (R() < pr * pace) grow(p, 2, me ? S.trf : 0);
     } else if (p.a > 30 && R() < (p.a - 30) * .035 * pace) { const i = pick([0, 0, 4, 1, 2, 3, 5]); p.at[i] = Math.max(5, p.at[i] - 2); }
     if (me) p.gr += ovr(p) - before;
@@ -692,8 +692,8 @@ function endSeason() {
   const sc = Object.values(S.players).filter(p => p.cl >= 0 && club(p.cl).div === div).sort((a, b) => b.g - a.g)[0]; out.boot = [sc.n, sc.cl, sc.g];
   const pl = squad(S.me).filter(p => p.ap > 8).sort((a, b) => avgR(b) - avgR(a))[0]; if (pl) out.best = [pl.n, avgR(pl).toFixed(2), pl.id];
   const n = T[div].length, pr = world().pr, prize = roundMoney((div ? 1.1e6 : 4.2e6) * (n + 1 - pos) / n * rich() + (div ? 2e5 : 9e5) * rich()); money(prize, 'Prize money'); out.prize = prize;
-  if (pos === 1) { S.trophies.push([S.season, world().divs[div]]); }
-  S.cash += pos <= S.target ? salary() * 8 : 0; if (S.deal && S.deal.t && pos <= S.target) money(S.deal.t, 'Shirt sponsor');
+  if (pos === 1) { trophy(world().divs[div], (div ? 6 : 12)); }
+  S.inc = {}; if (pos <= S.target) earn(salary() * 8, 'Target bonus'); if (S.deal && S.deal.t && pos <= S.target) money(S.deal.t, 'Shirt sponsor');
   S.conf = clamp(S.conf + (pos <= S.target ? 14 : (S.target - pos) * 4) + (pos === 1 ? 10 : 0), 0, 100); out.hit = pos <= S.target;
   S.hist.unshift([S.season, S.me, div, pos, S.cup.win === S.me ? 1 : 0, me.name, world().short[div]]);
   S.rep = clamp(S.rep + clamp((S.target - pos) * .35, -2.5, 2.5) + (pos <= S.target ? .8 : 0) + (pos === 1 ? 2 - div : 0) + (out.cup === S.me ? 1 : 0) + (out.acl === S.me ? 3 : 0), 45, 95); if (S.rep < me.q) S.rep += (me.q - S.rep) * .3;
@@ -738,7 +738,7 @@ function youth(c, out) { for (let i = 0; i < 3; i++) { const p = makePlayer(pick
 const rich = () => { const q = S.clubs.filter(c => c.div === 0).map(c => c.q); return Math.round(Math.exp((q.reduce((a, b) => a + b, 0) / q.length - 68) * .09) * 20) / 20; }; // how much money a league has
 const freeQ = () => { const q = club(S.me) ? club(S.me).q : 65; return clamp(Math.round(q - 8 + gauss() * 7), 44, 80); };
 function migrate() { // fields added after version 1.1
-  const D = { own: -1, cash: 0, tp: 1, build: [], staff: { co: 1, ph: 1, sc: 1 }, bud: null, deal: null, deals: [], press: null, ach: [], rec: { w: 0, d: 0, l: 0, buy: 0, sell: 0 }, sale: 0, spent: 0, roles: Array(11).fill(-1), prep: 0, fk: 0, fan: 55, sl: [], prom: {}, un: {}, tk: {}, mo: null, totw: null, awards: [], asub: 1, coach: 0, help: 0, pay: 1, vac: null, jobs: null, hire: null };
+  const D = { own: -1, cash: 0, tp: 1, build: [], staff: { co: 1, ph: 1, sc: 1 }, bud: null, deal: null, deals: [], press: null, ach: [], rec: { w: 0, d: 0, l: 0, buy: 0, sell: 0 }, sale: 0, spent: 0, roles: Array(11).fill(-1), prep: 0, fk: 0, fan: 55, sl: [], prom: {}, un: {}, tk: {}, mo: null, totw: null, awards: [], asub: 1, coach: 0, help: 0, pay: 1, vac: null, jobs: null, hire: null, inc: {}, life: { home: 0, car: 0, lic: 0, agent: 0, fund: 0, put: 0, din: -9, char: -9, ask: 0 } };
   for (const k in D) if (S[k] === undefined) S[k] = D[k];
   if (S.clubs[S.me]) { if (S.rep === undefined) S.rep = club(S.me).q + Math.min(4, S.trophies.length); if (!S.jobs) S.jobs = [[S.season, club(S.me).name, world().name]]; S.hist.forEach(h => { if (h.length < 7) h.push(club(h[1]).name, world().short[h[2]]); }); }
   if (!S.bud && S.fx) setBudget(); if (!S.bud) S.bud = { t: 0, w: 0, asked: 0 };
@@ -767,6 +767,35 @@ function seasonDeals() { setBudget(); S.deal = null; sponsorOffers(); }
 const STAFF = { co: ['Coaches', 'Players improve faster'], ph: ['Physios', 'Quicker recovery and shorter injuries'], sc: ['Scouts', 'More scouts out at once'] };
 const staffCost = k => roundMoney(35000 * rich() * S.staff[k] ** 1.7), staffWage = () => Math.round(Object.values(S.staff).reduce((s, l) => s + l * l, 0) * 350 * rich() * 27 / S.cal.length);
 const salary = () => Math.max(300, Math.round(wageBill(S.me) * .03 * (S.pay || 1)));
+/* the manager's own money: what he earns and what he can do with it */
+const earn = (n, why) => { n = Math.round(n); S.cash += n; S.inc[why] = (S.inc[why] || 0) + n; };
+const winBonus = () => Math.round(salary() * .5), agentFee = () => Math.round(salary() * .1);
+function trophy(name, k) { S.trophies.push([S.season, name]); if (S.own !== S.me) { const b = salary() * k; earn(b, 'Trophy bonus'); money(-b, 'Your salary'); } }
+function myDay(res) { // pay day, and the investments move
+  const L = S.life, w = res === 'W' && S.own !== S.me ? winBonus() : 0; earn(salary(), 'Salary'); if (w) earn(w, 'Win bonuses'); if (S.own !== S.me) money(-salary() - w, 'Your salary');
+  if (L.agent) { if (S.cash < agentFee()) L.agent = 0; else earn(-agentFee(), 'Your agent'); }
+  if (L.fund) L.fund = Math.max(0, Math.round(L.fund * (1 + (.045 + gauss() * .1 * Math.sqrt(S.cal.length)) / S.cal.length)));
+}
+// each level: name, price, and for the course what it adds to your name in football
+const LIFE = {
+  home: { n: 'Home', back: .9, t: 'A calm home helps in bad spells: the board lose faith more slowly.', l: [['Rented flat', 0], ['City apartment', 60e3], ['Family house', 250e3], ['Lakeside villa', 1e6], ['Country estate', 5e6]] },
+  car: { n: 'Car', back: .5, t: 'The players notice. Their morale settles higher.', l: [['The bus', 0], ['Used hatchback', 15e3], ['Electric saloon', 70e3], ['Sports car', 250e3], ['Classic racer', 2e6]] },
+  lic: { n: 'Coaching licence', back: 0, t: 'Your players improve faster and bigger clubs listen to you.', l: [['B licence', 0], ['A licence', 40e3, 1.5], ['Pro licence', 150e3, 2], ['Masterclass abroad', 500e3, 2.5]] }
+};
+const lifeCost = k => { const L = LIFE[k], i = S.life[k]; return L.l[i + 1] ? Math.round(L.l[i + 1][1] - L.l[i][1] * L.back) : 0; };
+function buyLife(k) { const c = lifeCost(k); if (!c || S.cash < c) return false; S.cash -= c; S.life[k]++; const up = LIFE[k].l[S.life[k]][2]; if (up) S.rep = Math.min(95, S.rep + up); return true; }
+function sellLife(k) { const i = S.life[k], b = LIFE[k].back; if (!i || !b) return 0; const v = Math.round(LIFE[k].l[i][1] * b); S.cash += v; S.life[k] = 0; return v; }
+const TREAT = { din: ['Take the squad to dinner', 'Morale +8 for every player', 1], char: ['Give to a local charity', 'Fans +8 and board +3', 2] };
+const treatCost = k => Math.max(2000, Math.round(jobPay(club(S.me)) * TREAT[k][2] / 100) * 100), treatWait = k => Math.max(0, S.life[k] + 6 - S.tick);
+function treat(k) {
+  const c = treatCost(k); if (S.cash < c || treatWait(k)) return false; S.cash -= c; S.life[k] = S.tick;
+  if (k === 'din') squad(S.me).forEach(p => p.mor = Math.min(100, p.mor + 8)); else { S.fan = Math.min(100, S.fan + 8); S.conf = Math.min(100, S.conf + 3); } return true;
+}
+function fund(n) { const L = S.life; if (n > 0) { n = Math.min(n, S.cash); L.put += n; } else { n = -Math.min(-n, L.fund); L.put = L.fund + n > 0 ? Math.round(L.put * (1 + n / L.fund)) : 0; } S.cash -= n; L.fund += n; return n; }
+function askPay() { // once a season
+  if (S.life.ask === S.season) return 0; S.life.ask = S.season; const p = clamp((S.conf - 45) * .025 + (posOf(S.me) <= S.target ? .15 : -.2), 0, .95);
+  if (R() < p && S.pay < 3) { S.pay = Math.round(S.pay * 120) / 100; return 1; } S.conf = Math.max(0, S.conf - 3); return -1;
+}
 // the stadium: four stands and extras
 const STANDS = ['Main stand', 'East stand', 'North end', 'South end'];
 const EXTRA = { shop: ['Club shop', 'Fans spend more'], food: ['Food stalls', 'Fans spend more'], vip: ['VIP boxes', 'Wealthy guests, high income'], park: ['Car park', 'Bigger crowds'], screen: ['Big screens', 'Bigger crowds'], pitch: ['Pitch care', 'Fewer injuries in home matches'], lights: ['Floodlights', 'Bigger crowds at night'] };
@@ -810,7 +839,7 @@ function business(mine) { // daily club income, building work, offers and press
   const c = club(S.me), res = mine ? (winner(mine) < 0 ? 'D' : winner(mine) === S.me ? 'W' : 'L') : '';
   if (!S.deal && S.deals.length) S.deal = S.deals[0];
   if (S.deal) money(S.deal.d + (res === 'W' ? S.deal.w : 0), 'Shirt sponsor');
-  money(-staffWage(), 'Staff'); S.cash += salary(); if (S.own !== S.me) money(-salary(), 'Your salary');
+  money(-staffWage(), 'Staff'); myDay(res);
   if (res) S.rec[res.toLowerCase()]++;
   for (const b of S.build.filter(b => b.end <= S.tick + 1)) { finishBuild(b); mail(`${b.n} finished`, 'The builders have left and it is ready to use.'); }
   S.build = S.build.filter(b => b.end > S.tick + 1);
@@ -851,7 +880,7 @@ function matchday(played, mine, type) {
     if (S.mo.n >= 4) {
       const p = Object.entries(S.mo.p).filter(x => x[1][0] > 2).map(([id, x]) => [S.players[id], x[1] / x[0]]).filter(x => x[0] && x[0].cl >= 0).sort((a, b) => b[1] - a[1]), y = p.find(x => x[0].a <= 21), c = Object.entries(S.mo.c).sort((a, b) => b[1] - a[1] || (+b[0] === S.me) - (+a[0] === S.me))[0];
       if (p[0]) { S.awards.unshift([S.season, leagueRound() + 1, p[0][0].n, p[0][0].cl, y ? y[0].n : '', y ? y[0].cl : -1, +c[0]]); S.awards.length = Math.min(S.awards.length, 12); if (p[0][0].cl === S.me) { p[0][0].mor = 100; mail(`${p[0][0].n} is player of the month`, 'His average rating was the best in the division.'); } }
-      if (+c[0] === S.me) { const b = salary() * 3; S.cash += b; S.conf += 3; S.fan += 2; mail('You are manager of the month', `Your club took the most points in the last four rounds. Your bonus is ${eur(b)}.`); }
+      if (+c[0] === S.me) { const b = salary() * 3; earn(b, 'Awards'); S.conf += 3; S.fan += 2; mail('You are manager of the month', `Your club took the most points in the last four rounds. Your bonus is ${eur(b)}.`); }
       S.mo = null;
     }
   }
@@ -923,7 +952,7 @@ function vacancies() {
   S.vac = [...home, ...spread(jobPool(1, r - 8, r + 5)).slice(0, 5)]; S.vacAt = S.tick;
 }
 function offerJob(j, hunt) { // a club that comes to you pays more than you earn now
-  const c = jobClub(j), far = j.w !== S.w, pay = Math.round(hunt ? Math.max(jobPay(c), salary() * 1.15) : jobPay(c));
+  const c = jobClub(j), far = j.w !== S.w, pay = Math.round((hunt ? Math.max(jobPay(c), salary() * 1.15) : jobPay(c)) * (S.life.agent ? 1.15 : 1));
   mail(`${c.name} want you as manager`, `${far ? `${WORLD[j.w].name}, ` : ''}${WORLD[j.w].divs[c.div]}. They pay ${eur(pay)} each match day and you earn ${eur(salary())} now. You have three match days to answer.`, { job: { w: j.w, id: j.id, pay, x: S.tick + 3 } });
 }
 function headhunt() { // a club comes to you
@@ -935,7 +964,7 @@ function jobDay() {
   if (S.own === S.me || S.sacked) return;
   for (const v of S.vac || []) if (v.st === 'sent') { const c = jobClub(v); if (R() < jobChance(c)) { v.st = 'yes'; offerJob(v); } else { v.st = 'no'; mail(`${c.name} chose someone else`, 'They thanked you for applying. Good results make bigger clubs listen.'); } }
   if (!S.vac || S.tick - S.vacAt >= 8 && !S.vac.some(v => v.st === 'sent')) vacancies();
-  if (S.day > 5 && S.conf >= 58 && !S.mail.some(m => m.job && !m.done) && R() < (.025 + (S.conf - 58) * .0012) * 38 / S.cal.length) headhunt();
+  if (S.day > 5 && S.conf >= 58 && !S.mail.some(m => m.job && !m.done) && R() < (.025 + (S.conf - 58) * .0012) * (S.life.agent ? 2 : 1) * 38 / S.cal.length) headhunt();
 }
 function askRaise() { const ok = S.conf >= 50 && S.pay < 3; if (ok) { S.pay = Math.round(S.pay * 130) / 100; S.conf = Math.min(100, S.conf + 2); } return ok; }
 function hiring() { // clubs that take you after the sack
@@ -948,8 +977,8 @@ function hiring() { // clubs that take you after the sack
 function acceptJob(j) {
   if (j.w === S.w) takeJob(j.id);
   else { // a new country: the old league stays behind, the manager's own story comes along
-    const k = {}; for (const x of ['trophies', 'hist', 'rec', 'ach', 'cash', 'jobs', 'rep', 'help', 'coach', 'asub', 'tp']) k[x] = S[x];
-    const season = S.season + (S.day > 0 ? 1 : 0); newGame(j.id, S.name, j.w); Object.assign(S, k, { season, own: -1 }); S.jobs.push([S.season, club(S.me).name, world().name]); vacancies();
+    const k = {}; for (const x of ['trophies', 'hist', 'rec', 'ach', 'cash', 'jobs', 'rep', 'inc', 'life', 'help', 'coach', 'asub', 'tp']) k[x] = S[x];
+    const season = S.season + (S.day > 0 ? 1 : 0); newGame(j.id, S.name, j.w); Object.assign(S, k, { season, own: -1 }); S.life.din = S.life.char = -9; S.jobs.push([S.season, club(S.me).name, world().name]); vacancies();
   }
   if (j.pay) S.pay = clamp(j.pay / salary(), .3, 3);
 }
@@ -964,4 +993,4 @@ const PK = ['id', 'n', 'nat', 'a', 'pos', 'at', 'pot', 'cl', 'w', 'cy', 'fit', '
 function pack() { return JSON.stringify({ ...S, players: Object.values(S.players).map(p => PK.map(k => k === 'fit' || k === 'mor' || k === 'rs' ? Math.round(p[k] * 10) / 10 : p[k])) }); }
 function unpack(j) { const o = JSON.parse(j), P = {}; o.players.forEach(a => { const p = {}; PK.forEach((k, i) => p[k] = a[i]); if (p.ln === undefined) p.ln = -1; P[p.id] = p; }); o.players = P; S = o; S.w = S.w || 'nordic'; migrate(); return S; }
 
-if (typeof module !== 'undefined') module.exports = { newGame, get S() { return S; }, simOthers, finishDay, endSeason, pack, unpack, table, todays, squad, ovr, aclTable, world, WORLD, clubRows, clubValue, buyClub, sellClub, setBudget, shiftBudget, afford, startBuild, stad, facility, rich, salary, buildList, askBoard, forecast, bestPlan, usePlan, matchHelp, lessons, step, loanIn, loanOut, loanWhy, shout, talkTo, ROLES, SHOUTS, fixXI, takeJob, acceptJob, jobClub, jobPay, jobChance, hiring, vacancies, askRaise, headhunt, club, posOf, eur, wageBill, sponsorOf, upkeep, value, avgR, newMatch, playOut, bid, asking, sign, wants, demand, windowOpen, FORM, autoXI };
+if (typeof module !== 'undefined') module.exports = { newGame, get S() { return S; }, simOthers, finishDay, endSeason, pack, unpack, table, todays, squad, ovr, aclTable, world, WORLD, clubRows, clubValue, buyClub, sellClub, setBudget, shiftBudget, afford, startBuild, stad, facility, rich, salary, buildList, askBoard, forecast, bestPlan, usePlan, matchHelp, lessons, step, loanIn, loanOut, loanWhy, shout, talkTo, ROLES, SHOUTS, fixXI, buyLife, sellLife, lifeCost, treat, fund, askPay, LIFE, takeJob, acceptJob, jobClub, jobPay, jobChance, hiring, vacancies, askRaise, headhunt, club, posOf, eur, wageBill, sponsorOf, upkeep, value, avgR, newMatch, playOut, bid, asking, sign, wants, demand, windowOpen, FORM, autoXI };
