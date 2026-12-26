@@ -124,3 +124,13 @@ canvas{width:100%;display:block;touch-action:manipulation}
 .pickc b{font:800 22px/1 var(--disp)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .start .btn.go{background:#fff;color:#10331f;border-color:#fff}
+
+/* 3D views, budget and milestones */
+.cv{position:relative;overflow:hidden;background:#1f6b38}.cv .gl{height:min(76vw,430px);min-height:270px}.cv [hidden]{display:none}
+.who{position:absolute;left:0;top:0;pointer-events:none;background:#0b3018cc;color:#fff;font-weight:700;font-size:14px;padding:1px 7px;border-radius:5px;white-space:nowrap}.who:empty{display:none}
+.cond{position:absolute;left:10px;top:8px;font-weight:600;font-size:14px;text-shadow:0 1px 3px #000;pointer-events:none}
+.tour{position:relative;margin:0 -16px;background:#2c4a86;color:#fff;overflow:hidden}.tour canvas{height:clamp(300px,52vh,520px);cursor:grab}.tour>div{position:absolute;left:16px;top:12px;text-shadow:0 1px 5px #0009;pointer-events:none;font-weight:600}.tour>p{padding:90px 16px}
+@media(min-width:1184px){.tour{border-radius:12px;margin:0}}
+.bud{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:start}.bud b{display:block;font-size:19px}.bud .meter{margin-top:6px}
+.huge{font:800 48px/1 var(--disp)}
+.medals{display:flex;flex-wrap:wrap;gap:8px}.medals span{padding:7px 12px;border-radius:7px;border:2px dashed var(--line);color:var(--dim)}.medals .on{border:2px solid var(--c1);background:var(--c1);color:var(--on);font-weight:700}

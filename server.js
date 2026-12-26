@@ -4,6 +4,7 @@ const DATA = process.env.DATA_DIR || '/data', PORT = +process.env.PORT || 8080, 
 const VERSION = fs.readFileSync(path.join(__dirname, 'VERSION'), 'utf8').trim();
 const files = Object.fromEntries(fs.readdirSync(path.join(__dirname, 'web')).map(f => [f, fs.readFileSync(path.join(__dirname, 'web', f))]));
 const MIME = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', json: 'application/manifest+json', svg: 'image/svg+xml', png: 'image/png', woff2: 'font/woff2' };
+const packed = {}, tags = Object.fromEntries(Object.entries(files).map(([k, v]) => [k, `W/"${crypto.createHash('sha1').update(v).digest('hex').slice(0, 16)}"`]));
 fs.mkdirSync(DATA, { recursive: true });
 const token = crypto.createHmac('sha256', PASS).update('touchline-boss').digest('hex');
 const same = (a, b) => { const h = x => crypto.createHash('sha256').update(String(x)).digest(); return crypto.timingSafeEqual(h(a), h(b)); };
@@ -36,8 +37,10 @@ http.createServer(async (q, s) => {
       return send(405, '');
     }
     if (!Object.hasOwn(files, u)) return send(404, 'Not found');
-    const h = { 'Content-Type': MIME[u.split('.').pop()] }, gz = /gzip/.test(q.headers['accept-encoding'] || '') && !/png$|woff2$/.test(u);
-    send(200, gz ? zlib.gzipSync(files[u]) : files[u], gz ? { ...h, 'Content-Encoding': 'gzip' } : h);
+    const h = { 'Content-Type': MIME[u.split('.').pop()] || 'text/plain', ETag: tags[u] };
+    if (q.headers['if-none-match'] === tags[u]) return send(304, undefined, h);
+    const gz = /gzip/.test(q.headers['accept-encoding'] || '') && !/png$|woff2$/.test(u);
+    send(200, gz ? packed[u] ||= zlib.gzipSync(files[u]) : files[u], gz ? { ...h, 'Content-Encoding': 'gzip' } : h);
   } catch (e) { console.error(e.message); if (!s.headersSent) send(400, 'Bad request'); }
 }).listen(PORT, () => console.log(`Touchline Boss ${VERSION} on port ${PORT}${PASS ? ', password on' : ''}`));
 for (const g of ['SIGTERM', 'SIGINT']) process.on(g, () => process.exit(0));

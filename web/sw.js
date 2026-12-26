@@ -1,5 +1,5 @@
 // Offline play: always ask the server first, fall back to the last copy. Saves are never cached here.
-const C = 'touchline', CORE = ['./', 'style.css', 'iran.js', 'engine.js', 'ui.js', 'manifest.json', 'icon.svg', 'icon.png', 'icon-192.png', 'disp.woff2', 'disp-ext.woff2', 'text.woff2', 'text-ext.woff2'];
+const C = 'touchline', CORE = ['./', 'style.css', 'iran.js', 'leagues.js', 'engine.js', 'stage.js', 'three.module.min.js', 'three.core.min.js', 'ui.js', 'manifest.json', 'icon.svg', 'icon.png', 'icon-192.png', 'disp.woff2', 'disp-ext.woff2', 'text.woff2', 'text-ext.woff2'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(CORE))); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {

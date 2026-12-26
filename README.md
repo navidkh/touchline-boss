@@ -2,14 +2,20 @@
 
 A football manager game for one player, self-hosted on CasaOS. Works on phone and computer.
 
-Two worlds to choose from:
+Leagues to choose from:
 
-- **Iran 2026-27:** the 18-club Persian Gulf Pro League, a second tier, the Hazfi Cup and the AFC Champions League Elite
+- **Asia 2026-27:** Iran, Saudi Arabia and Japan, with national cups and the AFC Champions League Elite
+- **Europe 2026-27:** England, Spain, Germany, Italy and Sweden, with national cups and a European Champions League
 - **Invented Nordic league:** two divisions of 12 and a cup
+
+Every real league has two divisions with promotion and relegation. Play as a hired manager, or as an owner who can buy and sell clubs.
+Matches and the stadium are drawn in 3D with [three.js](https://threejs.org) (MIT), with a flat pitch as the fallback.
 
 `web/iran.js` holds the Iranian clubs and squads. Squads for 14 clubs come from Wikipedia, read in December 2026.
 Chadormalou, Esteghlal Khuzestan, Shams Azar and Mes Shahr-e Babak have only a few real names; add the rest there.
-Second-tier squads, nearly all foreign squads, and all ratings are invented or estimated. Changes apply to new careers.
+`web/leagues.js` holds the other leagues: full Premier League squads (public Fantasy Premier League data), and squads for the
+biggest clubs elsewhere from Wikipedia. Club lists come from openfootball (CC0) and Wikipedia; second divisions are partly from memory.
+Remaining players, and all ratings, are invented or estimated. Changes apply to new careers.
 
 This is an unofficial fan project with no link to any club, league or player.
 
@@ -37,7 +43,9 @@ To go back, set **Tag** to an older number. The game shows its version on the Cl
 ## Code
 
 - `web/engine.js`: rules, match engine, transfers, seasons
-- `web/ui.js`, `web/style.css`: screens and match view
+- `web/leagues.js`: the other leagues
+- `web/ui.js`, `web/style.css`: screens and match flow
+- `web/stage.js`: 3D stadium and players
 - `web/iran.js`: Iranian clubs, squads and the Asian clubs
 - `web/sw.js`: offline copy
 - `server.js`: web server, password, saves (no dependencies)
