@@ -2,7 +2,7 @@
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), zlib = require('zlib');
 const DATA = process.env.DATA_DIR || '/data', PORT = +process.env.PORT || 8080, PASS = process.env.PASSWORD || '';
 const VERSION = fs.readFileSync(path.join(__dirname, 'VERSION'), 'utf8').trim();
-const files = Object.fromEntries(['index.html', 'style.css', 'engine.js', 'ui.js', 'manifest.json', 'icon.svg', 'icon.png', 'disp.woff2', 'disp-ext.woff2', 'text.woff2', 'text-ext.woff2'].map(f => [f, fs.readFileSync(path.join(__dirname, 'web', f))]));
+const files = Object.fromEntries(fs.readdirSync(path.join(__dirname, 'web')).map(f => [f, fs.readFileSync(path.join(__dirname, 'web', f))]));
 const MIME = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', json: 'application/manifest+json', svg: 'image/svg+xml', png: 'image/png', woff2: 'font/woff2' };
 fs.mkdirSync(DATA, { recursive: true });
 const token = crypto.createHmac('sha256', PASS).update('touchline-boss').digest('hex');
@@ -23,7 +23,7 @@ http.createServer(async (q, s) => {
         const tls = q.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
         return send(303, '', { Location: './', 'Set-Cookie': `tb=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=31536000${tls}` });
       }
-      if (!same(cookie(q), token) && !['icon.png', 'icon.svg', 'manifest.json'].includes(u)) return u.startsWith('api/') ? send(401, '') : send(200, login(''), { 'Content-Type': MIME.html });
+      if (!same(cookie(q), token) && !['icon.png', 'icon-192.png', 'icon.svg', 'manifest.json'].includes(u)) return u.startsWith('api/') ? send(401, '') : send(401, login(''), { 'Content-Type': MIME.html });
     }
     if (u === 'api/version') return send(200, VERSION, { 'Content-Type': 'text/plain' });
     const m = /^api\/save\/([123])$/.exec(u);

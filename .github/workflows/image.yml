@@ -71,3 +71,12 @@ jobs:
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.version=${{ steps.ver.outputs.version }}
+      - name: Can CasaOS pull it without signing in?
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          docker logout ghcr.io
+          if docker manifest inspect "$IMAGE:${{ steps.ver.outputs.version }}" > /dev/null; then
+            echo "::notice::Image ${{ steps.ver.outputs.version }} is public. Set this number as the Tag in CasaOS."
+          else
+            echo "::error::The image is private. Open the package settings on GitHub and change its visibility to public."; exit 1
+          fi

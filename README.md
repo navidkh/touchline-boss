@@ -2,6 +2,22 @@
 
 A football manager game for one player, self-hosted on CasaOS. Works on phone and computer.
 
+Two worlds to choose from:
+
+- **Iran 2026-27:** the 18-club Persian Gulf Pro League, a second tier, the Hazfi Cup and the AFC Champions League Elite
+- **Invented Nordic league:** two divisions of 12 and a cup
+
+`web/iran.js` holds the Iranian clubs and squads. Squads for 14 clubs come from Wikipedia, read in December 2026.
+Chadormalou, Esteghlal Khuzestan, Shams Azar and Mes Shahr-e Babak have only a few real names; add the rest there.
+Second-tier squads, nearly all foreign squads, and all ratings are invented or estimated. Changes apply to new careers.
+
+This is an unofficial fan project with no link to any club, league or player.
+
+## Offline play
+
+Over HTTPS (for example behind Cloudflare) the game installs as an app and works offline.
+Offline progress stays on that device and goes to the server at your next save online. Plain `http://` on the local network can't work offline.
+
 ## Install on CasaOS
 
 1. Open **App Store**, choose **Custom Install**, then **Import**, and paste [`casaos/docker-compose.yml`](casaos/docker-compose.yml).
@@ -22,6 +38,8 @@ To go back, set **Tag** to an older number. The game shows its version on the Cl
 
 - `web/engine.js`: rules, match engine, transfers, seasons
 - `web/ui.js`, `web/style.css`: screens and match view
+- `web/iran.js`: Iranian clubs, squads and the Asian clubs
+- `web/sw.js`: offline copy
 - `server.js`: web server, password, saves (no dependencies)
 - `test.js`: plays seasons and checks the results
 

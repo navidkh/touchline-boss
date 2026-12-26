@@ -34,7 +34,9 @@ const chip = v => `<span class="chip q${v >= 78 ? 4 : v >= 68 ? 3 : v >= 58 ? 2 
 const chipP = p => known(p) ? chip(ovr(p)) : `<span title="Estimate">${chip(seen(p)).replace('</', '?</')}</span>`;
 const formy = c => `<span class="form" aria-label="Form ${c.form.join(' ')}">${c.form.map(x => `<i class="${x}">${x}</i>`).join('')}</span>`;
 const cn = id => esc(club(id).name), nth = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
-const DIV = ['First Division', 'Second Division'];
+const DIV = d => world().divs[d], place = id => club(id).div > 1 ? club(id).co : `${nth(posOf(id))}, ${world().short[club(id).div]}`;
+const dayName = ([t, r]) => t === 'L' ? `League, round ${r + 1} of ${world().rounds}` : t === 'C' ? `${world().cup}, ${cupRound(r).toLowerCase()}` : `${ACL}, ${aclRound(r)}`;
+const mineOn = d => { const [t, r] = S.cal[d], L = t === 'L' ? S.fx[me().div][r] : t === 'C' ? S.cup.r[r] : r < 8 ? S.acl.fx[0][r] : S.acl.ko[r - 8]; return L && L.find(f => f[0] === S.me || f[1] === S.me); };
 const btn = (a, t, d = '', c = '') => `<button class="btn ${c}" data-a="${a}" ${d}>${t}</button>`;
 const seg = (a, items, cur) => `<div class="seg" role="group">${items.map(([v, t]) => `<button data-a="${a}" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${t}</button>`).join('')}</div>`;
 let tt; function toast(x) { const t = $('#toast'); t.textContent = x; t.className = 'on'; clearTimeout(tt); tt = setTimeout(() => t.className = '', 2600); }
@@ -63,20 +65,21 @@ const art = `<svg class="art" viewBox="0 0 800 400" preserveAspectRatio="xMidYMa
 <path fill="#2c8a4b" d="M0 272h800v128H0z"/><path fill="#277e43" d="M130 272h110L120 400H-60zM350 272h100l40 128H310zM560 272h110l190 128H680z"/><g fill="none" stroke="#fff" stroke-width="3"><path d="M0 284h800M400 284v116"/><ellipse cx="400" cy="345" rx="120" ry="34"/></g><g stroke="#fff" stroke-width="3" fill="#ffffff30"><path d="M330 284v-36h140v36"/></g>
 <g transform="translate(500 226)"><ellipse cx="34" cy="172" rx="52" ry="8" fill="#17613a"/><path fill="#1d2233" d="M12 84h44l2 86H40l-6-56-6 56H10z"/><path fill="#2f3850" d="M4 38c0-14 60-14 60 0l6 60H-2z"/><path fill="#232a3e" d="M36 28c14 0 28 2 28 10l6 60H36z"/><path fill="#fff" d="M26 30h16l-8 26z"/><path fill="#c8102e" d="M32 34h5l2 22-5 6-5-6z"/><path fill="#2f3850" d="M4 42l-26 30 18 26 10-8-10-18 16-14zM64 42l26 30-18 26-10-8 10-18-16-14z"/><circle cx="34" cy="12" r="17" fill="#e8b48f"/><path fill="#6b625c" d="M16 12c-2-24 38-24 36 0-5-9-30-9-36 0z"/></g>
 <circle cx="318" cy="376" r="13" fill="#fff" stroke="#222" stroke-width="2"/><path fill="#222" d="M318 369l6 5-2 7h-8l-2-7z"/></svg>`;
-let pickC = 6, name = '';
+let pickC = 1, name = '', wd = 'iran';
 async function start() {
   LM = null; S = null; app.innerHTML = `<div class="start">${art}<div class="in"><h1>Touchline Boss</h1><p id="ld">Looking for your careers</p></div></div>`;
   const all = await Promise.all([1, 2, 3].map(peek));
   $('.start .in').innerHTML = `<h1>Touchline Boss</h1><section><h2>Your careers</h2>${all.map((j, i) => {
     let o = null; try { o = j && JSON.parse(j); } catch { }
-    return `<div class="row note">${o ? crest(o.clubs[o.me], 48) : ''}<div class="grow"><b>${o ? esc(o.name) + ', ' + esc(o.clubs[o.me].name) : 'Empty slot'}</b><br><small>${o ? `Season ${o.season}, match day ${o.day + 1}` : 'Start from any of 24 clubs'}</small></div>${o ? btn('load', 'Continue', `data-v="${i + 1}"`) : btn('new', 'New career', `data-v="${i + 1}"`)}</div>`;
+    return `<div class="row note">${o ? crest(o.clubs[o.me], 48) : ''}<div class="grow"><b>${o ? esc(o.name) + ', ' + esc(o.clubs[o.me].name) : 'Empty slot'}</b><br><small>${o ? `Season ${o.season}, match day ${o.day + 1}` : 'Choose Iran or an invented league'}</small></div>${o ? btn('load', 'Continue', `data-v="${i + 1}"`) : btn('new', 'New career', `data-v="${i + 1}"`)}</div>`;
   }).join('')}</section>`;
   start.all = all;
 }
 function choose() {
-  const C = CLUBS.map((c, i) => ({ id: i, name: c[0], sh: c[1], c1: c[2], c2: c[3], pat: c[4], cr: c[5], div: c[6], q: c[7] }));
+  const C = (wd === 'iran' ? IR.clubs : CLUBS).map((c, i) => ({ id: i, name: c[0], sh: c[1], c1: c[2], c2: c[3], pat: c[4], cr: c[5], div: c[6], q: c[7] }));
   $('.start .in').innerHTML = `<h2>Choose your club</h2><div class="opt"><label for="nm">Your name</label><input id="nm" type="text" maxlength="24" value="${esc(name)}" placeholder="Manager" autocomplete="off"></div>
-  ${[0, 1].map(d => `<section><h3>${DIV[d]}</h3><div class="pickc">${C.filter(c => c.div === d).map(c => `<button data-a="pick" data-v="${c.id}" aria-pressed="${c.id === pickC}">${crest(c, 58)}<b>${c.name}</b><small>${['Title favourites', 'Challengers', 'Mid-table', 'Relegation fight'][Math.floor((c.id % 12) / 3)]}</small></button>`).join('')}</div></section>`).join('')}
+  ${seg('wd', [['iran', 'Iran'], ['nordic', 'Invented Nordic league']], wd)}<small>${wd === 'iran' ? 'Real clubs of 2026-27, the Hazfi Cup and the Champions League Elite. Ratings are estimates.' : 'Two divisions of invented clubs and a cup.'}</small>
+  ${[0, 1].map(d => `<section><h3>${WORLD[wd].divs[d]}</h3><div class="pickc">${C.filter(c => c.div === d).map(c => `<button data-a="pick" data-v="${c.id}" aria-pressed="${c.id === pickC}">${crest(c, 58)}<b>${c.name}</b><small>${['Title favourites', 'Challengers', 'Mid-table', 'Relegation fight'][Math.floor(C.filter(x => x.div === d).indexOf(c) / C.filter(x => x.div === d).length * 4)]}</small></button>`).join('')}</div></section>`).join('')}
   <div style="position:sticky;bottom:12px">${btn('begin', 'Take charge of ' + C[pickC].name, '', 'big go')}</div>`;
 }
 
@@ -89,15 +92,15 @@ function draw(keep) {
   document.title = c.name + ' | Touchline Boss';
   if (S.sacked) return sacked(); if (S.over) return seasonEnd();
   const n = S.mail.slice(0, 12).filter(m => !m.r || (m.offer && !m.done)).length;
-  app.innerHTML = `<header class="top">${crest(c, 50)}<div><h1>${esc(c.name)}</h1><small>${nth(posOf(S.me))} in ${DIV[c.div]}</small></div><div class="cash">${eur(c.bal)}<br><small>Season ${S.season}</small></div></header><main>${V[tab]()}</main>
+  app.innerHTML = `<header class="top">${crest(c, 50)}<div><h1>${esc(c.name)}</h1><small>${nth(posOf(S.me))} in ${DIV(c.div)}</small></div><div class="cash">${eur(c.bal)}<br><small>Season ${S.season}</small></div></header><main>${V[tab]()}</main>
   <nav>${TABS.map(([k, t]) => `<button data-a="tab" data-v="${k}" ${tab === k ? 'aria-current="page"' : ''}>${k === 'home' && n ? `<i>${n}</i>` : ''}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>${t}</button>`).join('')}</nav>`;
   document.scrollingElement.scrollTop = keep ? y : 0;
 }
 function fxRow([h, a, x, y, p]) { return `<div class="fx ${h === S.me || a === S.me ? 'me' : ''}"><span>${cn(h)}</span><b>${x < 0 ? 'v' : `${x}-${y}`}</b><span>${cn(a)}${p ? ` <small>(${p[0]}-${p[1]} pens)</small>` : ''}</span></div>`; }
-function tbl(div, around) {
-  let T = table(div).map((r, i) => ({ ...r, i })); const all = T.length;
+function tbl(div, around, asia) {
+  let T = (asia ? aclTable(div) : table(div)).map((r, i) => ({ ...r, i })); const all = T.length;
   if (around) { const k = clamp(T.findIndex(r => r.id === S.me) - 2, 0, all - 5); T = T.slice(k, k + 5); }
-  return `<table><thead><tr><th></th><th>Club</th><th>P</th>${around ? '' : '<th>W</th><th>D</th><th>L</th>'}<th>GD</th><th>Pts</th></tr></thead><tbody>${T.map(r => `<tr class="${r.id === S.me ? 'me' : ''} ${!around && (div ? r.i === 2 : r.i === all - 2) ? 'cut' : ''}"><td>${r.i + 1}</td><td><span>${crest(club(r.id), 24)}${cn(r.id)}</span></td><td>${r.p}</td>${around ? '' : `<td>${r.w}</td><td>${r.d}</td><td>${r.l}</td>`}<td>${r.f - r.a > 0 ? '+' : ''}${r.f - r.a}</td><td><b>${r.pts}</b></td></tr>`).join('')}</tbody></table>`;
+  return `<table><thead><tr><th></th><th>Club</th><th>P</th>${around ? '' : '<th>W</th><th>D</th><th>L</th>'}<th>GD</th><th>Pts</th></tr></thead><tbody>${T.map(r => `<tr class="${r.id === S.me ? 'me' : ''} ${!around && (asia ? r.i === 8 : div ? r.i === world().pr : r.i === all - world().pr) ? 'cut' : ''}"><td>${r.i + 1}</td><td><span>${crest(club(r.id), 24)}${cn(r.id)}</span></td><td>${r.p}</td>${around ? '' : `<td>${r.w}</td><td>${r.d}</td><td>${r.l}</td>`}<td>${r.f - r.a > 0 ? '+' : ''}${r.f - r.a}</td><td><b>${r.pts}</b></td></tr>`).join('')}</tbody></table>`;
 }
 const fitc = f => f > 82 ? '#2f9e58' : f > 65 ? '#d08700' : '#c8372d';
 function plRow(p, a, right, sm) {
@@ -107,9 +110,9 @@ function plRow(p, a, right, sm) {
 
 /* ---------- tabs ---------- */
 function advice(op) {
-  const T = newMatch(...(myMatch() || [S.me, op.id]).slice(0, 2)), k = T.h === S.me ? 0 : 1, a = power(T.T[k], !k).z, b = power(T.T[1 - k], !!k).z, o = T.T[1 - k];
+  const T = newMatch(...(myMatch() || [S.me, op.id]).slice(0, 2), isCup()), k = T.h === S.me ? 0 : 1, a = power(T.T[k], !k).z, b = power(T.T[1 - k], !!k).z, o = T.T[1 - k];
   const star = o.on.filter(Boolean).map(P).filter(p => p.pos !== 'GK').sort((x, y) => ovr(y) - ovr(x))[0], tired = S.xi.map(P).filter(p => p && p.fit < 72);
-  const L = [`They line up ${o.tac.f}. ${esc(star.n)} (${POSNAME[star.pos].toLowerCase()}) is the one to watch.`];
+  const L = [`${T.cup ? 'A knockout match, so it goes to extra time and penalties if level. ' : ''}They line up ${o.tac.f}. ${esc(star.n)} (${POSNAME[star.pos].toLowerCase()}) is the one to watch.`];
   const d = [a[0] - b[2], a[1] - b[1], a[2] - b[0]], w = d.indexOf(Math.min(...d)), s = d.indexOf(Math.max(...d));
   if (d[w] < -4) L.push(['We may struggle to create chances. An extra forward would help.', 'They are stronger in midfield. Add a body there or go more direct.', 'Their attack beats our defence on paper. A deeper line would be safer.'][w]);
   if (d[s] > 4) L.push(['Our attack has the edge, so take the game to them.', 'We should control midfield. Short passing suits us.', 'Our defence can handle them, so we can afford some risk.'][s]);
@@ -119,13 +122,13 @@ function advice(op) {
 const V = {
   home() {
     const m = myMatch(), [t, r] = S.cal[S.day], op = m && club(m[0] === S.me ? m[1] : m[0]), nx = S.cal.findIndex((x, i) => i >= S.day && x[0] === 'L');
-    const side = id => `<div>${shirt(club(id), 92, '')}<h2>${cn(id)}</h2><small style="color:#fff">${nth(posOf(id))}, ${DIV[club(id).div]}</small>${formy(club(id))}</div>`;
-    return `<div class="next"><p class="meta">${t === 'L' ? `League, round ${r + 1} of 22` : `Crown Cup, ${CUPN[r].toLowerCase()}`}${m ? `<br>${esc(club(m[0]).st)}` : ''}</p>${m ? `<div class="vs">${side(m[0])}${side(m[1])}</div>${btn('prematch', 'Go to match', '', 'big')}` : `<p class="meta">You have no match today. ${S.cup.bye.includes(S.me) && r === 0 ? 'You enter the cup in the last 16.' : 'You are out of the cup.'}</p>${btn('skipday', 'Continue', '', 'big')}`}</div>
+    const side = id => `<div>${shirt(club(id), 92, '')}<h2>${cn(id)}</h2><small style="color:#fff">${esc(place(id))}</small>${formy(club(id))}</div>`;
+    return `<div class="next"><p class="meta">${dayName([t, r])}${m ? `<br>${esc(club(m[0]).st)}` : ''}</p>${m ? `<div class="vs">${side(m[0])}${side(m[1])}</div>${btn('prematch', 'Go to match', '', 'big')}` : `<p class="meta">You have no match on this day.</p>${btn('skipday', 'Continue to your next match', '', 'big')}`}</div>
     <div class="cols"><div class="cols" style="grid-template-columns:minmax(0,1fr)">${op ? `<section><h2>Assistant's report</h2>${advice(op).map(x => `<p>${x}</p>`).join('')}${btn('tab', 'Set tactics', 'data-v="team"')}</section>` : ''}
     <section><h2>Inbox</h2><div>${S.mail.slice(0, 12).map(mailRow).join('')}</div></section></div>
     <div class="cols" style="grid-template-columns:minmax(0,1fr)"><section><h2>Board confidence</h2><div class="meter" role="img" aria-label="${Math.round(S.conf)} out of 100"><i style="width:${S.conf}%;${S.conf < 30 ? 'background:var(--bad)' : ''}"></i></div><p>${S.conf > 75 ? 'The board are delighted.' : S.conf > 50 ? 'The board are satisfied.' : S.conf > 28 ? 'The board want better results.' : 'Your job is at risk.'} Target: ${targetText().toLowerCase()}.</p></section>
-    <section><h2>${DIV[me().div]}</h2>${tbl(me().div, 1)}</section>
-    <section><h2>Coming up</h2>${S.cal.slice(S.day + 1, S.day + 6).map(([t, r]) => { const f = t === 'L' ? S.fx[me().div][r].find(f => f[0] === S.me || f[1] === S.me) : null; return `<div class="kv"><span>${f ? cn(f[0] === S.me ? f[1] : f[0]) : 'Crown Cup, ' + CUPN[r].toLowerCase()}</span><small>${f ? (f[0] === S.me ? 'Home' : 'Away') : 'Cup'}</small></div>`; }).join('')}</section></div></div>`;
+    <section><h2>${DIV(me().div)}</h2>${tbl(me().div, 1)}</section>
+    <section><h2>Coming up</h2>${S.cal.slice(S.day + 1, S.day + 8).map((x, i) => { const f = mineOn(S.day + 1 + i); return f || x[0] === 'C' ? `<div class="kv"><span>${f ? cn(f[0] === S.me ? f[1] : f[0]) : dayName(x)}</span><small>${f ? (x[0] === 'A' ? 'Asia, ' : x[0] === 'C' ? 'Cup, ' : '') + (f[0] === S.me ? 'home' : 'away') : 'If you are still in'}</small></div>` : ''; }).join('')}</section></div></div>`;
   },
   team() {
     fixXI(); const sl = FORM[S.tac.f], c = me(), av = S.xi.filter(Boolean).map((id, i) => slotRate(P(id), sl[i][0])), b = benchFor(S.me, S.xi).map(P);
@@ -152,7 +155,7 @@ const V = {
     let L = Object.values(S.players).filter(p => p.cl !== S.me && (!tf.pos || p.pos === tf.pos) && (!tf.q || p.n.toLowerCase().includes(tf.q.toLowerCase())) && (tf.st === 'free' ? p.cl < 0 : tf.st === 'young' ? p.a <= 21 : tf.st === 'scouted' ? S.sc[p.id] !== undefined : tf.st === 'keen' ? !wants(p) : 1) && asking(p) <= cap);
     const n = L.length; L.sort(tf.sort === 'price' ? (a, b) => asking(a) - asking(b) : tf.sort === 'age' ? (a, b) => a.a - b.a || seen(b) - seen(a) : (a, b) => seen(b) - seen(a)); L = L.slice(0, 40);
     const s = (id, v, os) => `<select id="${id}" data-c="tf" aria-label="${os[0][1]}">${os.map(([a, b]) => `<option value="${a}" ${a == v ? 'selected' : ''}>${b}</option>`).join('')}</select>`;
-    return `<section><h2>Transfers</h2><p>${windowOpen() ? `The window is open${leagueRound() < 5 ? ' until round 5' : ' until round 14'}.` : 'The window is closed, so only free agents can join.'} ${scoutsOut()} of 3 scouts are out.</p>
+    return `<section><h2>Transfers</h2><p>${windowOpen() ? `The window is open until round ${world().win[leagueRound() < world().win[0] ? 0 : 2]}.` : 'The window is closed, so only free agents can join.'} ${scoutsOut()} of 3 scouts are out.</p>
     <input type="search" id="q" data-c="tf" placeholder="Search by name" value="${esc(tf.q)}" aria-label="Search by name">
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${s('pos', tf.pos, [['', 'Any position'], ...POS.map(p => [p, POSNAME[p]])])}${s('st', tf.st, [['', 'All players'], ['keen', 'Would join us'], ['free', 'Free agents'], ['young', '21 and under'], ['scouted', 'Scouted']])}${s('max', tf.max, [['', 'Any price'], [1e5, 'Up to €100k'], [5e5, 'Up to €500k'], [1e6, 'Up to €1m'], [3e6, 'Up to €3m'], [1e7, 'Up to €10m']])}${s('sort', tf.sort, [['rating', 'Sort by rating'], ['price', 'Sort by price'], ['age', 'Sort by age']])}</div>
     <small>${n} players${n > 40 ? ', showing the first 40' : ''}. A question mark means an estimate: scout him for exact figures.</small>
@@ -161,20 +164,21 @@ const V = {
   },
   league() {
     const k = sub1.league, d = sub1.div ?? me().div; let h = '';
-    const dv = seg('div', [[0, DIV[0]], [1, DIV[1]]], d);
-    if (k === 'table') h = dv + tbl(d) + `<small>${d ? 'The top two go up.' : 'The bottom two go down.'}</small>`;
-    if (k === 'results') { const r = clamp(sub1.r ?? Math.max(0, leagueRound() - 1), 0, 21); h = dv + `<div class="row">${btn('rnd', 'Previous', `data-v="${r - 1}" ${r ? '' : 'disabled'}`)}<b class="grow" style="text-align:center">Round ${r + 1}</b>${btn('rnd', 'Next', `data-v="${r + 1}" ${r < 21 ? '' : 'disabled'}`)}</div>` + S.fx[d][r].map(fxRow).join(''); }
-    if (k === 'mine') h = S.cal.map(([t, r]) => { const f = (t === 'L' ? S.fx[me().div][r] : S.cup.r[r] || []).find(f => f[0] === S.me || f[1] === S.me); return f ? fxRow(f) : ''; }).join('');
-    if (k === 'cup') h = S.cup.r.map((r, i) => `<h3>${CUPN[i]}</h3>${r.map(fxRow).join('')}`).reverse().join('');
+    const dv = seg('div', world().short.map((x, i) => [i, x]), d);
+    if (k === 'table') h = dv + tbl(d) + `<small>${d ? `The top ${world().pr === 4 ? 'four' : 'two'} go up.` : `The bottom ${world().pr === 4 ? 'four go down. The top three play in the ' + ACL + ' next season.' : 'two go down.'}`}</small>`;
+    if (k === 'results') { const r = clamp(sub1.r ?? Math.max(0, leagueRound() - 1), 0, world().rounds - 1); h = dv + `<div class="row">${btn('rnd', 'Previous', `data-v="${r - 1}" ${r ? '' : 'disabled'}`)}<b class="grow" style="text-align:center">Round ${r + 1}</b>${btn('rnd', 'Next', `data-v="${r + 1}" ${r < world().rounds - 1 ? '' : 'disabled'}`)}</div>` + S.fx[d][r].map(fxRow).join(''); }
+    if (k === 'mine') h = S.cal.map((x, i) => { const f = mineOn(i); return f ? (x[0] === 'L' ? '' : `<small>${dayName(x)}</small>`) + fxRow(f) : ''; }).join('');
+    if (k === 'cup') h = S.cup.r.map((r, i) => `<h3>${cupRound(i)}</h3>${r.map(fxRow).join('')}`).reverse().join('');
+    if (k === 'asia') { const n = S.acl.fx[0].filter(r => r[0][2] >= 0).length; h = [...S.acl.ko].map((r, i) => `<h3>${aclRound(8 + i)[0].toUpperCase() + aclRound(8 + i).slice(1)}</h3>${r.map(fxRow).join('')}`).reverse().join('') + `<div class="cols">${[0, 1].map(k => `<section><h3>${REG[k]}</h3>${tbl(k, 0, 1)}</section>`).join('')}</div><small>The top eight in each region reach the last 16.</small>` + (n && n < 8 ? `<h3>Latest results, West</h3>${S.acl.fx[0][n - 1].map(fxRow).join('')}` : ''); }
     if (k === 'stats') { const L = Object.values(S.players).filter(p => p.cl >= 0 && club(p.cl).div === d && p.ap); const st = (t, f, g) => `<section><h3>${t}</h3><div class="list">${[...L].filter(g || (() => 1)).sort((a, b) => f(b) - f(a)).slice(0, 8).map(p => plRow(p, 'player', `<b>${t === 'Average rating' ? f(p).toFixed(2) : f(p)}</b>`, cn(p.cl))).join('') || '<p>Nothing yet. Play the first round.</p>'}</div></section>`; h = dv + `<div class="cols">${st('Goals', p => p.g)}${st('Assists', p => p.as)}${st('Average rating', avgR, p => p.ap >= Math.max(1, S.day * .4))}</div>`; }
-    return `<section>${seg('lg', [['table', 'Table'], ['results', 'Results'], ['mine', 'Our season'], ['cup', 'Cup'], ['stats', 'Stats']], k)}${h}</section>`;
+    return `<section>${seg('lg', [['table', 'Table'], ['results', 'Results'], ['mine', 'Our season'], ['cup', 'Cup'], ...(S.acl ? [['asia', 'Asia']] : []), ['stats', 'Stats']], k)}${h}</section>`;
   },
   club() {
     const c = me(), wk = sponsorOf(c) - wageBill(S.me) - upkeep(c);
     return `<div class="cols"><section><h2>Finances</h2><div class="kv"><span>In the bank</span><b>${eur(c.bal)}</b></div><div class="kv"><span>Wages each match day</span><b>${eur(wageBill(S.me))}</b></div><div class="kv"><span>Before gate receipts, each match day</span><b class="${wk < 0 ? 'neg' : 'pos'}">${eur(wk)}</b></div><h3>This season</h3>${Object.entries(S.led).map(([k, v]) => `<div class="kv"><span>${k}</span><b class="${v < 0 ? 'neg' : 'pos'}">${eur(v)}</b></div>`).join('') || '<p>Money in and out shows here after your first match.</p>'}</section>
     <section><h2>Facilities</h2>${Object.entries(UPG).map(([k, u]) => `<div class="up"><div><b>${u.n}</b><br><small>${u.d(c)}</small></div>${u.max(c) ? '<b>Complete</b>' : btn('upg', 'Build for ' + eur(u.cost(c)), `data-v="${k}" ${c.bal < u.cost(c) ? 'disabled' : ''}`)}</div>`).join('')}
     <h2>Honours</h2>${S.trophies.length ? S.trophies.map(t => `<div class="kv"><b>${t[1]}</b><span>Season ${t[0]}</span></div>`).join('') : '<p>The cabinet is empty for now.</p>'}
-    ${S.hist.length ? `<h3>Your record</h3>${S.hist.map(h => `<div class="kv"><span>Season ${h[0]}, ${cn(h[1])}</span><b>${nth(h[3])}, ${DIV[h[2]]}</b></div>`).join('')}` : ''}</section></div>
+    ${S.hist.length ? `<h3>Your record</h3>${S.hist.map(h => `<div class="kv"><span>Season ${h[0]}, ${cn(h[1])}</span><b>${nth(h[3])}, ${WORLD[S.w].divs[h[2]]}</b></div>`).join('')}` : ''}</section></div>
     <section><h2>Career</h2><small>${saveState || 'Saves after every match'}</small>${version ? `<small>Game version ${esc(version)}</small>` : ''}<div class="row wrap">${btn('names', 'Edit club names')}${btn('menu', 'Switch career')}${btn('wipe', 'Delete this career', '', 'bad')}</div></section>`;
   }
 };
@@ -190,7 +194,7 @@ function player(p, body) {
   const mine = p.cl === S.me, k = known(p), c = p.cl >= 0 ? club(p.cl) : { c1: '#59635d', c2: '#fff' };
   const w = wants(p), b = S.bids[p.id] || {};
   const main = body || (mine ? `<div class="row wrap">${btn('renew', 'Offer new contract', `data-v="${p.id}"`, 'go')}${btn('list', p.lst ? 'Remove from sale' : 'Put up for sale', `data-v="${p.id}"`)}${btn('rel', 'Release', `data-v="${p.id}"`, 'bad')}${btn('rename', 'Rename', `data-v="${p.id}"`)}</div>${p.lst ? '<p class="note">For sale. Offers arrive in your inbox while the window is open.</p>' : ''}`
-    : `${w ? `<p class="note">Not interested in joining. ${w}</p>` : squad(S.me).length >= 32 ? '<p class="note">Your squad is full at 32. Sell or release someone first.</p>' : b.shut ? '<p class="note">His club have ended talks for this season.</p>' : p.cl < 0 || b.ok ? btn('terms', p.cl < 0 ? 'Offer a contract' : 'Agree terms with the player', `data-v="${p.id}"`, 'go big') : windowOpen() ? btn('bid', 'Make a bid', `data-v="${p.id}"`, 'go big') : '<p class="note">You can bid when the transfer window opens.</p>'}
+    : `${w ? `<p class="note">Not interested in joining. ${w}</p>` : squad(S.me).length >= 40 ? '<p class="note">Your squad is full at 40. Sell or release someone first.</p>' : b.shut ? '<p class="note">His club have ended talks for this season.</p>' : p.cl < 0 || b.ok ? btn('terms', p.cl < 0 ? 'Offer a contract' : 'Agree terms with the player', `data-v="${p.id}"`, 'go big') : windowOpen() ? btn('bid', 'Make a bid', `data-v="${p.id}"`, 'go big') : '<p class="note">You can bid when the transfer window opens.</p>'}
     ${k ? '' : pending(p) ? '<p class="note">A scout is watching him. The report arrives after the next match day.</p>' : btn('scout', 'Send a scout', `data-v="${p.id}" ${scoutsOut() >= 3 ? 'disabled' : ''}`)}`);
   open(`<div class="ph" style="--c1:${c.c1};--c2:${c.c2};--on:${on(c.c1)}">${face(p, 96)}<div><h2>${esc(p.n)}</h2>${POSNAME[p.pos]}${p.no ? `, number ${p.no}` : ''}<br>${p.cl >= 0 ? esc(c.name) : 'Free agent'}</div></div><div class="sh">
   <div class="facts"><div><small>Rating</small><b>${k ? ovr(p) : fuzz(p, 9, ovr(p)).join(' to ')}</b></div><div><small>${k ? 'Could reach' : 'Might reach'}</small><b>${stars(p)}</b></div><div><small>Age</small><b>${p.a}</b></div><div><small>Value</small><b>${eur(value(p))}</b></div><div><small>Wage</small><b>${p.cl >= 0 ? eur(p.w) : 'None'}</b></div><div><small>Contract</small><b>${p.cl < 0 ? 'None' : p.cy === 1 ? 'Final season' : p.cy + ' seasons'}</b></div></div>
@@ -220,7 +224,7 @@ function drawMatch() {
   $('.match .board').innerHTML = `${sd(0)}<div class="sc">${(LM.sc || M.score).join('-')}<small>${M.done ? (M.pens ? `Pens ${M.pens.join('-')}` : 'Full time') : M.min ? M.min + "'" : 'Kick-off'}</small></div>${sd(1)}`;
   const s = $('.match .say'); s.className = 'say' + (LM.goal ? ' goal' : ''); s.textContent = LM.txt;
   const t = M.T[LM.k], st = (n, a, b, x = '') => `<b>${a}${x}</b><span>${n}</span><b>${b}${x}</b><div class="b"><i style="flex:${a * 100 || 1}"></i><i style="flex:${b * 100 || 1}"></i></div>`, ps = Math.round(100 * M.poss[0] / (M.poss[0] + M.poss[1] || 1)) || 50;
-  const live = others.filter(([f]) => isCup() || club(f[0]).div === me().div).map(([f, O]) => { const g = O.ev.filter(e => e.t === 'goal' && e.m <= M.min); return `<div class="fx"><span>${cn(f[0])}</span><b>${g.filter(e => !e.k).length}-${g.filter(e => e.k).length}</b><span>${cn(f[1])}</span></div>`; }).join('');
+  const live = others.filter(([f]) => S.cal[S.day][0] !== 'L' || club(f[0]).div === me().div).map(([f, O]) => { const g = O.ev.filter(e => e.t === 'goal' && e.m <= M.min); return `<div class="fx"><span>${cn(f[0])}</span><b>${g.filter(e => !e.k).length}-${g.filter(e => e.k).length}</b><span>${cn(f[1])}</span></div>`; }).join('');
   $('.match .pad').innerHTML = `${M.done ? btn('endmatch', 'Finish', '', 'big go" style="background:#fff;color:#123') : LM.half ? `<section><h3>Half-time team talk</h3><div class="row wrap">${btn('talk', 'Encourage them', 'data-v="0"')}${btn('talk', 'Demand more', 'data-v="1"')}${btn('talk', 'Praise them', 'data-v="2"')}</div>${btn('subs', `Substitutions (${t.subs} left)`)}</section>` : `<div class="ctl">${btn('play', LM.run ? 'Pause' : M.min ? 'Resume' : 'Kick off')}${btn('speed', `Speed ${LM.sp}×`)}${btn('subs', `Subs (${t.subs})`, M.min ? '' : 'disabled')}${btn('ffwd', 'To the end')}</div>${seg('lment', MENT.map((x, i) => [i, x]), t.tac.ment)}`}
   <div class="cols"><section><div class="st">${st('Possession', ps, 100 - ps, '%')}${st('Shots', ...M.shots)}${st('On target', ...M.ot)}${st('Expected goals', ...M.xg.map(x => +x.toFixed(1)))}${st('Fouls', ...M.fouls)}</div>
   <h3>Our ratings</h3>${t.on.concat(t.off).filter(Boolean).map(id => [P(id), t.rt[id], t.fit[id]]).map(([p, r, f]) => `<div class="kv" style="padding:5px 0"><span>${p.no} ${esc(lastName(p))}</span><span><small>${Math.round(f)}% fit</small> <b>${clamp(r, 3, 10).toFixed(1)}</b></span></div>`).join('')}</section>
@@ -301,15 +305,15 @@ function closeMatch() { clearTimeout(timer); LM = null; others = null; document.
 /* ---------- season end and sacking ---------- */
 function seasonEnd() {
   const T = table(me().div), p = T.findIndex(r => r.id === S.me) + 1;
-  app.innerHTML = `<header class="top">${crest(me(), 50)}<div><h1>Season ${S.season} is over</h1><small>${esc(me().name)}</small></div></header><main><section><h2>${p === 1 ? 'Champions of the ' + DIV[me().div] : `You finished ${nth(p)} in the ${DIV[me().div]}`}</h2><p>The board's target was to ${targetText().toLowerCase()}. ${p <= S.target ? 'You did it.' : 'You fell short.'}</p>${tbl(me().div)}</section><section><p>Players with expiring contracts leave when the new season starts. ${squad(S.me).filter(p => p.cy <= 1).length} of yours have not signed.</p>${squad(S.me).filter(p => p.cy <= 1).map(p => plRow(p, 'player', eur(p.w), 'Contract ends')).join('')}${btn('nextseason', 'Start season ' + (S.season + 1), '', 'big go')}</section></main>`;
+  app.innerHTML = `<header class="top">${crest(me(), 50)}<div><h1>Season ${S.season} is over</h1><small>${esc(me().name)}</small></div></header><main><section><h2>${p === 1 ? 'Champions of the ' + DIV(me().div) : `You finished ${nth(p)} in the ${DIV(me().div)}`}</h2><p>The board's target was to ${targetText().toLowerCase()}. ${p <= S.target ? 'You did it.' : 'You fell short.'}</p>${tbl(me().div)}</section><section><p>Players with expiring contracts leave when the new season starts. ${squad(S.me).filter(p => p.cy <= 1).length} of yours have not signed.</p>${squad(S.me).filter(p => p.cy <= 1).map(p => plRow(p, 'player', eur(p.w), 'Contract ends')).join('')}${btn('nextseason', 'Start season ' + (S.season + 1), '', 'big go')}</section></main>`;
 }
 function review(o) {
-  const L = (t, a) => a.length ? `<div class="kv"><span>${t}</span><span style="text-align:right">${a.map(esc).join(', ')}</span></div>` : '';
-  open(`<div class="sh"><h2>Season ${o.season} review</h2><div>${L('Champions', [club(o.champ).name])}${o.cup >= 0 ? L('Crown Cup', [club(o.cup).name]) : ''}${L('Promoted', o.up.map(i => club(i).name))}${L('Relegated', o.down.map(i => club(i).name))}${L('Top scorer', [`${o.boot[0]} (${o.boot[2]})`])}${o.best ? L('Your best player', [`${o.best[0]} (${o.best[1]})`]) : ''}${L('Prize money', [eur(o.prize)])}${L('Left at the end of their contracts', o.left)}${L('Retired', o.ret)}</div><h3>New from the academy</h3><div class="list">${o.youth.map(y => P(y[0])).filter(Boolean).map(p => plRow(p, 'player', 'Could reach ' + p.pot, 'Age ' + p.a)).join('')}</div>${btn('close', 'Get to work', '', 'go big')}</div>`);
+  const L = (t, a) => a.length ? `<div class="kv"><span style="flex:none;max-width:38%">${t}</span><span style="text-align:right">${a.map(esc).join(', ')}</span></div>` : '';
+  open(`<div class="sh"><h2>Season ${o.season} review</h2><div>${L('Champions', [club(o.champ).name])}${o.cup >= 0 ? L(world().cup, [club(o.cup).name]) : ''}${o.acl >= 0 ? L('Champions of Asia', [club(o.acl).name]) : ''}${L('Promoted', o.up.map(i => club(i).name))}${L('Relegated', o.down.map(i => club(i).name))}${L('Top scorer', [`${o.boot[0]} (${o.boot[2]})`])}${o.best ? L('Your best player', [`${o.best[0]} (${o.best[1]})`]) : ''}${L('Prize money', [eur(o.prize)])}${L('Left at the end of their contracts', o.left)}${L('Retired', o.ret)}</div><h3>New from the academy</h3><div class="list">${o.youth.map(y => P(y[0])).filter(Boolean).map(p => plRow(p, 'player', 'Could reach ' + p.pot, 'Age ' + p.a)).join('')}</div>${btn('close', 'Get to work', '', 'go big')}</div>`);
 }
 function sacked() {
-  const j = S.clubs.filter(c => c.id !== S.me).sort((a, b) => b.q - a.q).filter(c => c.q < me().q - 1), J = (j.length >= 4 ? j : S.clubs.filter(c => c.id !== S.me).sort((a, b) => a.q - b.q)).slice(0, 4);
-  app.innerHTML = `<header class="top">${crest(me(), 50)}<div><h1>You have been sacked</h1><small>${esc(me().name)}</small></div></header><main><section><p>The board lost patience after ${S.over ? 'the season' : `${S.day} match days`}. These clubs would hire you.</p>${J.map(c => `<div class="up"><div class="row">${crest(c, 48)}<div><b>${esc(c.name)}</b><br><small>${nth(posOf(c.id))}, ${DIV[c.div]}</small></div></div>${btn('job', 'Take the job', `data-v="${c.id}"`)}</div>`).join('')}</section></main>`;
+  const j = S.clubs.filter(c => c.id !== S.me && c.div < 2).sort((a, b) => b.q - a.q).filter(c => c.q < me().q - 1), J = (j.length >= 4 ? j : S.clubs.filter(c => c.id !== S.me && c.div < 2).sort((a, b) => a.q - b.q)).slice(0, 4);
+  app.innerHTML = `<header class="top">${crest(me(), 50)}<div><h1>You have been sacked</h1><small>${esc(me().name)}</small></div></header><main><section><p>The board lost patience after ${S.over ? 'the season' : `${S.day} match days`}. These clubs would hire you.</p>${J.map(c => `<div class="up"><div class="row">${crest(c, 48)}<div><b>${esc(c.name)}</b><br><small>${esc(place(c.id))}</small></div></div>${btn('job', 'Take the job', `data-v="${c.id}"`)}</div>`).join('')}</section></main>`;
 }
 
 /* ---------- actions ---------- */
@@ -318,8 +322,9 @@ const set = (o, k, num = 1) => v => { o()[k] = num ? +v : v; save(); draw(1); };
 const A = {
   tab(v) { tab = v; draw(); }, close() { sheet.close(); },
   new(v) { slot = +v; choose(); scrollTo(0, 0); }, pick(v) { name = $('#nm').value; pickC = +v; const y = scrollY; choose(); scrollTo(0, y); },
-  begin() { name = $('#nm').value.trim() || 'Manager'; newGame(pickC, name); tab = 'home'; save(); draw(); },
-  load(v) { slot = +v; try { unpack(start.all[v - 1]); tab = 'home'; draw(); } catch { toast('This save could not be opened'); } },
+  wd(v) { name = $('#nm').value; wd = v; pickC = v === 'iran' ? 1 : 6; choose(); },
+  begin() { name = $('#nm').value.trim() || 'Manager'; newGame(pickC, name, wd); sub1.div = null; sub1.league = 'table'; tab = 'home'; save(); draw(); },
+  load(v) { slot = +v; try { unpack(start.all[v - 1]); tab = 'home'; sub1.div = null; sub1.league = 'table'; draw(); } catch { toast('This save could not be opened'); } },
   menu() { save(); q.then(start); },
   wipe(v, e) { if (!e.dataset.sure) { e.dataset.sure = 1; e.textContent = 'Tap again to delete for good'; return; } S = null; try { localStorage.removeItem('tb' + slot); } catch { } q = q.then(() => api('DELETE', slot)).catch(() => toast('The server copy could not be deleted')); q.then(start); },
   slot(v) { const i = +v, pos = FORM[S.tac.f][i][0], L = squad(S.me).filter(avail).sort((a, b) => slotRate(b, pos) - slotRate(a, pos)); open(`<div class="sh"><h2>${POSNAME[pos]}</h2><div class="list">${L.map(p => { const at = S.xi.indexOf(p.id); return `<button class="pl" data-a="put" data-v="${p.id}" data-i="${i}" ${at === i ? 'disabled' : ''}><span class="tag">${p.pos}</span>${face(p)}<span><span class="nm">${esc(p.n)}</span><small>${at === i ? 'Playing here' : at >= 0 ? 'Starting at ' + FORM[S.tac.f][at][0] + ', will swap' : `Fitness ${Math.round(p.fit)}%`}</small></span><span></span>${chip(Math.round(slotRate(p, pos)))}</button>`; }).join('')}</div></div>`); },
@@ -344,7 +349,7 @@ const A = {
   ofy(v) { const m = M_(v), o = m.offer, p = P(o.p); if (!p || p.cl !== S.me) return; if (squad(S.me).length <= 16) return toast('You need at least 16 players'); m.done = `Sold for ${eur(o.f)}`; m.r = 1; sell(p, o.c, o.f); save(); draw(1); toast(`${p.n} sold`); },
   ofc(v) { const m = M_(v), o = m.offer; if (o.asked) { m.done = 'They walked away'; } else if (o.max > o.f * 1.04) { o.f = o.max; o.asked = 1; m.b = `They have raised their offer to ${eur(o.f)}. This is final.`; } else { o.asked = 1; m.b = `They won't go above ${eur(o.f)}.`; } save(); draw(1); },
   ofn(v) { const m = M_(v); m.done = 'Rejected'; m.r = 1; if (P(m.offer.p)) P(m.offer.p).nx = S.day + 4; save(); draw(1); },
-  prematch, skipday() { finishDay(simOthers(null)); save(); draw(); },
+  prematch, skipday() { const n = S.mail.filter(m => m.offer && !m.done).length; do finishDay(simOthers(null)); while (!S.over && !S.sacked && !myMatch() && S.mail.filter(m => m.offer && !m.done).length <= n); save(); draw(); },
   play() { LM.run ^= 1; drawMatch(); if (LM.run) run(); }, speed() { LM.sp = { 1: 2, 2: 5, 5: 1 }[LM.sp]; drawMatch(); },
   lment(v) { LM.M.T[LM.k].tac.ment = +v; drawMatch(); },
   talk(v) { const M = LM.M, k = LM.k, d = M.score[k] - M.score[1 - k], good = v === '0' ? .6 : v === '1' ? (d < 0 ? .7 : d === 0 ? .55 : .3) : (d > 0 ? .7 : .25), r = Math.random() < good; M.T[k].talk = r ? .025 : -.015; LM.half = 0; LM.txt = r ? 'The players look fired up' : 'The talk falls flat'; LM.run = 1; drawMatch(); run(); },
@@ -356,5 +361,6 @@ const A = {
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (e.target === sheet) return sheet.close(); if (b && !b.disabled) A[b.dataset.a](b.dataset.v, b); });
 document.addEventListener('change', e => { const c = e.target.dataset.c; if (c === 'tf') { tf[e.target.id] = e.target.value; draw(1); } if (c === 'pk') { S.pk = +e.target.value; save(); } });
 document.addEventListener('toggle', e => { const id = e.target.dataset && e.target.dataset.m; if (id && e.target.open) { const m = M_(id); if (m && !m.r) { m.r = 1; e.target.classList.remove('new'); save(); } } }, true);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 start();
 }
