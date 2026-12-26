@@ -8,7 +8,7 @@ services:
       PASSWORD: ""
     ports:
       - target: 8080
-        published: "8095"
+        published: "8195"
         protocol: tcp
     volumes:
       - type: bind
@@ -26,5 +26,5 @@ x-casaos:
     en_us: Run a football club. Careers are saved in /DATA/AppData/touchline-boss.
   icon: https://raw.githubusercontent.com/navidkh/touchline-boss/main/web/icon.png
   index: /
-  port_map: "8095"
+  port_map: "8195"
   scheme: http

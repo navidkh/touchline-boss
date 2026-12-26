@@ -21,7 +21,7 @@ Offline progress stays on that device and goes to the server at your next save o
 ## Install on CasaOS
 
 1. Open **App Store**, choose **Custom Install**, then **Import**, and paste [`casaos/docker-compose.yml`](casaos/docker-compose.yml).
-2. Set `PASSWORD` if the game can be reached from the internet. Install, then open port 8095.
+2. Set `PASSWORD` if the game can be reached from the internet. Install, then open port 8195.
 
 Careers are saved in `/DATA/AppData/touchline-boss`. Keep that folder when you reinstall or update.
 
