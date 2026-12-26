@@ -37,6 +37,13 @@ Careers are saved in `/DATA/AppData/touchline-boss`. Keep that folder when you r
 2. Wait for the **Image** workflow to turn green. It tests the game and publishes `ghcr.io/navidkh/touchline-boss:1.0.1`.
 3. In CasaOS, open the app's settings, change **Tag** to `1.0.1` and save.
 
+Or update over SSH. Set the command up once, then run `sudo update-touchline` (newest) or `sudo update-touchline 1.0.1`:
+
+```bash
+sudo curl -fsSL https://raw.githubusercontent.com/navidkh/touchline-boss/main/casaos/update-touchline -o /usr/local/bin/update-touchline && sudo chmod +x /usr/local/bin/update-touchline
+```
+
+
 A push that leaves `VERSION` alone is tested but not published, so a published number never changes.
 To go back, set **Tag** to an older number. The game shows its version on the Club page.
 

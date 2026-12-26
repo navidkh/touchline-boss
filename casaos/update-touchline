@@ -1,0 +1,10 @@
+#!/bin/sh
+# update-touchline [version]: no number means the newest one in the repo
+set -e
+F=/var/lib/casaos/apps/touchline-boss/docker-compose.yml
+I=ghcr.io/navidkh/touchline-boss
+V=${1:-$(curl -fsSL https://raw.githubusercontent.com/navidkh/touchline-boss/main/VERSION | tr -d '[:space:]')}
+docker pull -q "$I:$V" || { echo "Version $V is not ready. Nothing was changed."; exit 1; }
+sed -i "s#$I:.*#$I:$V#" "$F"
+docker compose -f "$F" up -d
+echo "Touchline Boss is now on $V"
