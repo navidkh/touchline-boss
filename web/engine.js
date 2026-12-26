@@ -231,7 +231,7 @@ function newMatch(h, a, cup) {
     const mine = c === S.me, tac = mine ? { ...S.tac } : { ...club(c).tac };
     const on = mine ? [...S.xi] : autoXI(c, tac.f);
     M.T.push({ c, tac, on, bench: benchFor(c, on), subs: 5, fit: {}, rt: {}, min: {}, yc: {}, off: [], inj: [], talk: 0, mine, rc: {}, sh: null, next: 0, prep: mine ? S.prep : 0 });
-    on.forEach(id => { if (id) enter(M.T[k], id); });
+    on.forEach(id => { if (id) enter(M.T[k], id); }); M.T[k].fit0 = { ...M.T[k].fit };
   });
   return M;
 }
@@ -245,8 +245,8 @@ function power(t, home) {
     const z = ZONE[sl[i][0]];
     for (let j = 0; j < 3; j++) { const y = Math.max(0, z[j] + role[2][j]); s[j] += y * e; w[j] += y; }
   }
-  const norm = [5.7, 4.6, 4.7], b = (home ? 1.03 + (t.mine ? (S.fan - 50) * .0005 : 0) : 1) * (1 + t.talk), x = t.sh ? t.sh.z : [0, 0, 0], y = [t.prep === 1 ? .02 : 0, 0, t.prep === 2 ? .02 : 0];
-  return { z: s.map((v, j) => (w[j] ? v / w[j] : 0) * Math.pow(w[j] / norm[j], .45) * b * (1 + x[j] + y[j])), gk: gk * (1 + t.talk) };
+  const norm = [5.7, 4.6, 4.7], b = (home ? 1.03 + (t.mine ? (S.fan - 50) * .0005 : 0) : 1) * (1 + t.talk) * (t.mine ? 1 + S.help * .025 : 1), x = t.sh ? t.sh.z : [0, 0, 0], y = [t.prep === 1 ? .02 : 0, 0, t.prep === 2 ? .02 : 0];
+  return { z: s.map((v, j) => (w[j] ? v / w[j] : 0) * Math.pow(w[j] / norm[j], .45) * b * (1 + x[j] + y[j])), gk: gk * (1 + t.talk) * (t.mine ? 1 + S.help * .025 : 1) };
 }
 const say = {
   build: ['{p} picks it up and drives at the defence', '{a} slips {p} in behind', '{p} finds space on the edge of the box', 'A cross comes in towards {p}', '{p} breaks clear', 'A loose ball falls to {p}'],
@@ -303,17 +303,19 @@ function sub(M, k, i, inId) {
   return true;
 }
 function bestSub(t, i) { const sl = FORM[t.tac.f][i][0]; return t.bench.map(id => [slotRate(S.players[id], sl), id]).sort((a, b) => b[0] - a[0])[0]; }
+// chance of having the ball and of creating a shot each minute, shared by the match and the coach's forecast
+const PRESSMID = [-.05, 0, .09], PASSMID = [.05, 0, -.05], RISK = [.68, .86, 1, 1.15, 1.32], GAPS = [.68, .85, 1, 1.13, 1.38];
+const holdBall = (M, P) => { const mid = k => P[k].z[1] ** 2.6 * (1 + PRESSMID[M.T[k].tac.press] + PASSMID[M.T[k].tac.pass]); return mid(0) / (mid(0) + mid(1)); };
+const makeChance = (M, P, k) => { const t = M.T[k], o = M.T[1 - k]; return .226 * Math.exp((P[k].z[0] - P[1 - k].z[2]) / 29) * RISK[t.tac.ment] * GAPS[o.tac.ment] * (o.tac.press === 0 ? .97 : 1) * (t.tac.press === 2 ? 1.05 : 1) * (t.tac.pass === 2 ? 1.05 : 1); };
+const tiring = (p, i, press) => (i ? .24 : .07) * [.88, 1, 1.22][press] * (1.35 - p.at[4] / 190);
 function step(M, autoMine) {
-  if (M.done) return [];
+  if (M.done) return []; autoMine = autoMine || S.asub;
   const from = M.ev.length; M.min++;
   const P = [power(M.T[0], true), power(M.T[1], false)];
-  const PM = [-.05, 0, .09], PS = [.05, 0, -.05];
-  const mid = k => P[k].z[1] ** 2.6 * (1 + PM[M.T[k].tac.press] + PS[M.T[k].tac.pass]);
-  const k = R() < mid(0) / (mid(0) + mid(1)) ? 0 : 1, t = M.T[k], o = M.T[1 - k];
+  const k = R() < holdBall(M, P) ? 0 : 1, t = M.T[k], o = M.T[1 - k];
   M.poss[k]++; M.k = k;
-  const A = [.68, .86, 1, 1.15, 1.32], D = [.68, .85, 1, 1.13, 1.38];
   M.T.forEach(t => { if (t.sh && M.min > t.sh.until) t.sh = null; });
-  const pc = .226 * Math.exp((P[k].z[0] - P[1 - k].z[2]) / 29) * A[t.tac.ment] * D[o.tac.ment] * (o.tac.press === 0 ? .97 : 1) * (t.tac.press === 2 ? 1.05 : 1) * (t.tac.pass === 2 ? 1.05 : 1);
+  const pc = makeChance(M, P, k);
   const e0 = R() < clamp(pc, .03, .7) ? shot(M, k, R() < .012) : null;
   if (e0 && e0.t !== 'goal' && R() < .42) { M.cor[k]++; if (R() < .4) shot(M, k, false, 'c'); } else if (!e0 && R() < .03) { M.cor[k]++; if (R() < .3) shot(M, k, false, 'c'); }
   // fouls, cards, injuries
@@ -331,7 +333,7 @@ function step(M, autoMine) {
     t.on.forEach((id, i) => {
       if (!id) return;
       const p = S.players[id]; t.min[id]++;
-      t.fit[id] = Math.max(20, t.fit[id] - (i ? .24 : .07) * [.88, 1, 1.22][t.tac.press] * (1.35 - p.at[4] / 190));
+      t.fit[id] = Math.max(20, t.fit[id] - tiring(p, i, t.tac.press));
       if (R() < .00022 * (1 + (100 - t.fit[id]) / 40)) {
         t.on[i] = null; t.inj.push(id); t.off.push(id);
         M.ev.push({ m: M.min, k, p: id, i, t: 'inj', x: `${lastName(p)} is hurt and can't carry on` });
@@ -339,7 +341,7 @@ function step(M, autoMine) {
       }
     });
     if (!t.mine || autoMine) {
-      if ([58, 67, 76, 82].includes(M.min) && t.subs > 1) {
+      if ([58, 67, 76, 82].includes(M.min) && t.subs > 1 && !(t.mine && t.hand)) {
         const c = t.on.map((id, i) => [id ? t.fit[id] : 999, i]).filter(x => x[1]).sort((a, b) => a[0] - b[0])[0], b = c[0] < 999 && bestSub(t, c[1]);
         if (b && b[0] > 0.86 * slotRate(S.players[t.on[c[1]]], FORM[t.tac.f][c[1]][0])) sub(M, k, c[1], b[1]);
       }
@@ -353,6 +355,58 @@ function step(M, autoMine) {
     } else M.done = true;
   }
   return M.ev.slice(from);
+}
+/* ---------- the assistant coach: works out odds from the same formulas the match uses ---------- */
+const SHOOT = { GK: 0, CB: .35, LB: .3, RB: .3, DM: .4, CM: .9, AM: 1.7, LW: 1.7, RW: 1.7, ST: 2.15 };
+function forecast(M) { // expected win, draw, loss for the player's side over the minutes that are left
+  const left = Math.max(1, M.len - M.min), kme = M.T[0].mine ? 0 : 1, N = 3, L = [0, 0], keep = M.T.map(t => t.fit);
+  for (let n = 0; n < N; n++) {
+    const gone = left * (n + .5) / N;
+    M.T.forEach((t, k) => { t.fit = {}; t.on.forEach((id, i) => { if (id) t.fit[id] = Math.max(20, keep[k][id] - tiring(S.players[id], i, t.tac.press) * Math.min(gone, 62)); }); });
+    const P = [power(M.T[0], true), power(M.T[1], false)], h = holdBall(M, P);
+    for (const k of [0, 1]) {
+      const t = M.T[k], o = M.T[1 - k], sl = FORM[t.tac.f]; let w = 0, s = 0;
+      t.on.forEach((id, i) => { if (!id || !i) return; const p = S.players[id], x = SHOOT[sl[i][0]] * ROLES[sl[i][0]][roleOf(t, i)][4] * p.at[1]; w += x; s += x * Math.exp((p.at[1] * (.7 + .3 * t.fit[id] / 100) - P[1 - k].gk) / 42); });
+      const q = w ? s / w : 1, pc = clamp(makeChance(M, P, k), .03, .7), set = t.prep === 3 ? 1.4 : 1, open = .113 * (o.tac.press === 2 && t.tac.pass === 2 ? 1.12 : 1) * (t.tac.pass === 0 ? 1.05 : 1);
+      L[k] += left / N * (k ? 1 - h : h) * q * (pc * (open + .0065) + (pc * .148 + (1 - pc) * .009) * .072 * set + (1 - pc) * .0132 * .07 * set);
+    }
+  }
+  M.T.forEach((t, k) => t.fit = keep[k]);
+  const po = l => { const a = [Math.exp(-l)]; for (let i = 1; i < 9; i++) a.push(a[i - 1] * l / i); return a; }, A = po(L[0]), B = po(L[1]); let w = 0, d = 0, l = 0;
+  A.forEach((a, i) => B.forEach((b, j) => { const x = (M.score[0] + i - M.score[1] - j) * (kme ? -1 : 1), p = a * b; if (x > 0) w += p; else if (x < 0) l += p; else d += p; }));
+  const s = w + d + l; return { w: w / s, d: d / s, l: l / s, pts: M.cup ? 3 * (w + d / 2) / s : (3 * w + d) / s, gf: L[kme], ga: L[1 - kme] };
+}
+function bestPlan(h, a, cup) { // tries every formation, mentality, pressing and passing choice against this opponent
+  const keep = { tac: S.tac, xi: S.xi, roles: S.roles, prep: S.prep }, now = forecast(newMatch(h, a, cup)); let b = null;
+  S.roles = Array(11).fill(-1); const prep = S.prep;
+  for (const f in FORM) {
+    S.tac = { f, ment: 2, press: 1, pass: 1 }; S.xi = autoXI(S.me, f); if (S.xi.includes(null)) continue; const M = newMatch(h, a, cup), t = M.T[M.h === S.me ? 0 : 1];
+    for (let m = 0; m < 5; m++) for (let r = 0; r < 3; r++) for (let q = 0; q < 3; q++) { t.tac.ment = m; t.tac.press = r; t.tac.pass = q; const o = forecast(M); if (!b || o.pts > b.o.pts) b = { o, tac: { f, ment: m, press: r, pass: q }, xi: S.xi, prep }; }
+  }
+  if (b) { S.tac = b.tac; S.xi = b.xi; for (const p of [1, 2, 3]) { S.prep = p; const o = forecast(newMatch(h, a, cup)); if (o.pts > b.o.pts) { b.o = o; b.prep = p; } } }
+  Object.assign(S, keep); return b && { ...b, now, tired: S.xi.map(i => S.players[i]).filter(p => p && p.fit < 85 && !b.xi.includes(p.id)).map(p => p.id) };
+}
+function usePlan(b) { S.tac = { ...b.tac }; S.xi = [...b.xi]; S.roles = Array(11).fill(-1); S.prep = b.prep; }
+function matchHelp(M, k) { // advice during a match: better settings for the current score, and a change worth making
+  const t = M.T[k], keep = { ...t.tac }, now = forecast(M); let b = { o: now, tac: { ...keep } };
+  for (let m = 0; m < 5; m++) for (let r = 0; r < 3; r++) for (let q = 0; q < 3; q++) { Object.assign(t.tac, { ment: m, press: r, pass: q }); const o = forecast(M); if (o.pts > b.o.pts + .01) b = { o, tac: { ...t.tac } }; }
+  Object.assign(t.tac, b.tac); let sub = null;
+  if (t.subs) t.on.forEach((id, i) => { if (!id) return; const x = bestSub(t, i); if (!x) return; const f = S.players[x[1]].fit; t.on[i] = x[1]; t.fit[x[1]] = f; t.rt[x[1]] ??= 6.2; const o = forecast(M); t.on[i] = id; delete t.fit[x[1]]; delete t.rt[x[1]]; if (o.pts > (sub ? sub.o.pts : b.o.pts) + .015) sub = { o, i, out: id, in: x[1] }; });
+  Object.assign(t.tac, keep); return { now, best: sub ? sub.o : b.o, tac: b.tac, change: ['ment', 'press', 'pass'].some(x => b.tac[x] !== keep[x]), sub };
+}
+function lessons(M, k) { // why the match went the way it did, most important first
+  const t = M.T[k], o = M.T[1 - k], me = squad(t.c), out = [], d = M.score[k] - M.score[1 - k], sl = FORM[t.tac.f], add = (w, x) => out.push([w, x]);
+  const start = Object.keys(t.fit0 || {}).map(Number), tired = start.filter(id => t.fit0[id] < 85), odd = t.on.map((id, i) => id && fam(S.players[id], sl[i][0]) < .85 ? id : 0).filter(Boolean), ps = M.poss[k] / (M.poss[0] + M.poss[1] || 1), xg = M.xg[k] - M.xg[1 - k];
+  if (tired.length) add(6 + tired.length, `${tired.length} ${tired.length > 1 ? 'players' : 'player'} started below 85% fitness. Tired players lose a lot of their level, so rest them next time.`);
+  if (odd.length) add(8, `${odd.slice(0, 3).map(id => lastName(S.players[id])).join(', ')} played out of position. Pick players whose position matches the slot.`);
+  if (t.off.some(id => !t.inj.includes(id))) add(9, 'A red card left you a player short.');
+  if (d < 0 && xg > .3) add(7, `You created the better chances (${M.xg[k].toFixed(1)} against ${M.xg[1 - k].toFixed(1)} expected goals). This was bad luck, so don't change much.`);
+  if (xg < -.6 && t.tac.ment > 2) add(7, 'The open approach backfired and they used the space. Against a side like this, Balanced or Cautious is safer.');
+  if (ps < .44) add(5, 'They controlled the midfield. Add a midfielder, use short passing or press higher.');
+  if (M.xg[k] < .9 && !(xg < -.6 && t.tac.ment > 2)) add(4, 'You created very little. A second striker or a more positive mentality would help.');
+  if (t.subs > 2 && t.on.some(id => id && t.fit[id] < 62)) add(6, 'You finished with tired players and unused substitutions. Fresh legs after the hour help.');
+  if (club(o.c).q - club(t.c).q > 5) add(3, 'They are simply a stronger club. A draw would have been a good result.');
+  return out.sort((a, b) => b[0] - a[0]).slice(0, 3).map(x => x[1]);
 }
 function shootout(M) {
   const s = [0, 0], n = [0, 0], log = [];
@@ -669,7 +723,7 @@ function youth(c, out) { for (let i = 0; i < 3; i++) { const p = makePlayer(pick
 const rich = () => { const q = S.clubs.filter(c => c.div === 0).map(c => c.q); return Math.round(Math.exp((q.reduce((a, b) => a + b, 0) / q.length - 68) * .09) * 20) / 20; }; // how much money a league has
 const freeQ = () => { const q = club(S.me) ? club(S.me).q : 65; return clamp(Math.round(q - 8 + gauss() * 7), 44, 80); };
 function migrate() { // fields added after version 1.1
-  const D = { own: -1, cash: 0, tp: 1, build: [], staff: { co: 1, ph: 1, sc: 1 }, bud: null, deal: null, deals: [], press: null, ach: [], rec: { w: 0, d: 0, l: 0, buy: 0, sell: 0 }, sale: 0, spent: 0, roles: Array(11).fill(-1), prep: 0, fk: 0, fan: 55, sl: [], prom: {}, un: {}, tk: {}, mo: null, totw: null, awards: [] };
+  const D = { own: -1, cash: 0, tp: 1, build: [], staff: { co: 1, ph: 1, sc: 1 }, bud: null, deal: null, deals: [], press: null, ach: [], rec: { w: 0, d: 0, l: 0, buy: 0, sell: 0 }, sale: 0, spent: 0, roles: Array(11).fill(-1), prep: 0, fk: 0, fan: 55, sl: [], prom: {}, un: {}, tk: {}, mo: null, totw: null, awards: [], asub: 1, coach: 0, help: 0 };
   for (const k in D) if (S[k] === undefined) S[k] = D[k];
   if (!S.bud && S.fx) setBudget(); if (!S.bud) S.bud = { t: 0, w: 0, asked: 0 };
 }
@@ -847,4 +901,4 @@ const PK = ['id', 'n', 'nat', 'a', 'pos', 'at', 'pot', 'cl', 'w', 'cy', 'fit', '
 function pack() { return JSON.stringify({ ...S, players: Object.values(S.players).map(p => PK.map(k => k === 'fit' || k === 'mor' || k === 'rs' ? Math.round(p[k] * 10) / 10 : p[k])) }); }
 function unpack(j) { const o = JSON.parse(j), P = {}; o.players.forEach(a => { const p = {}; PK.forEach((k, i) => p[k] = a[i]); if (p.ln === undefined) p.ln = -1; P[p.id] = p; }); o.players = P; S = o; S.w = S.w || 'nordic'; migrate(); return S; }
 
-if (typeof module !== 'undefined') module.exports = { newGame, get S() { return S; }, simOthers, finishDay, endSeason, pack, unpack, table, todays, squad, ovr, aclTable, world, WORLD, clubRows, clubValue, buyClub, sellClub, setBudget, shiftBudget, afford, startBuild, stad, facility, rich, salary, buildList, askBoard, loanIn, loanOut, loanWhy, shout, talkTo, ROLES, SHOUTS, fixXI, takeJob, club, posOf, eur, wageBill, sponsorOf, upkeep, value, avgR, newMatch, playOut, bid, asking, sign, wants, demand, windowOpen, FORM, autoXI };
+if (typeof module !== 'undefined') module.exports = { newGame, get S() { return S; }, simOthers, finishDay, endSeason, pack, unpack, table, todays, squad, ovr, aclTable, world, WORLD, clubRows, clubValue, buyClub, sellClub, setBudget, shiftBudget, afford, startBuild, stad, facility, rich, salary, buildList, askBoard, forecast, bestPlan, usePlan, matchHelp, lessons, step, loanIn, loanOut, loanWhy, shout, talkTo, ROLES, SHOUTS, fixXI, takeJob, club, posOf, eur, wageBill, sponsorOf, upkeep, value, avgR, newMatch, playOut, bid, asking, sign, wants, demand, windowOpen, FORM, autoXI };

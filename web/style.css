@@ -143,3 +143,6 @@ canvas{width:100%;display:block;touch-action:manipulation}
 .rep{position:absolute;left:10px;bottom:12px;background:#fff;color:#0f2b1b;font:800 22px/1 var(--disp);padding:7px 14px;border-radius:5px}
 .seg button:disabled{opacity:.45}
 @media(orientation:landscape) and (max-height:520px){.match>div{max-width:none}.match .cv .gl{height:calc(100dvh - 92px)}.match .board{padding-top:6px}.match .board .sc{font-size:40px}.match .board .sd svg{width:30px;height:30px}}
+
+.odds{display:grid;gap:4px}.odds>div{display:flex;gap:2px;border-radius:7px;overflow:hidden}.odds i{font-style:normal;font-weight:700;font-size:15px;text-align:center;padding:6px 0;color:#fff;background:#17723f;min-width:36px}.odds i+i{background:#5d6862}.odds i+i+i{background:#b3261e}
+.check{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600}.check input{width:24px;height:24px;flex:none;accent-color:var(--c1)}

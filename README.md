@@ -10,6 +10,7 @@ Leagues to choose from:
 
 Tactics cover formations, player roles, match preparation, set pieces and touchline shouts. There are loans, a squad planner,
 player talks, fan support and monthly awards. You can also create your own club.
+The coach forecasts your next match, suggests a plan, advises during matches and explains defeats. Difficulty is on the Club page.
 
 Every real league has two divisions with promotion and relegation. Play as a hired manager, or as an owner who can buy and sell clubs.
 Matches and the stadium are drawn in 3D with [three.js](https://threejs.org) (MIT), with a flat pitch as the fallback.
