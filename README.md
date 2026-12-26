@@ -8,6 +8,9 @@ Leagues to choose from:
 - **Europe 2026-27:** England, Spain, Germany, Italy and Sweden, with national cups and a European Champions League
 - **Invented Nordic league:** two divisions of 12 and a cup
 
+Tactics cover formations, player roles, match preparation, set pieces and touchline shouts. There are loans, a squad planner,
+player talks, fan support and monthly awards. You can also create your own club.
+
 Every real league has two divisions with promotion and relegation. Play as a hired manager, or as an owner who can buy and sell clubs.
 Matches and the stadium are drawn in 3D with [three.js](https://threejs.org) (MIT), with a flat pitch as the fallback.
 

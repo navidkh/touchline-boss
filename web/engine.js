@@ -35,6 +35,24 @@ const FORM = {
   '5-3-2': [['GK', 50, 6], ['LB', 11, 30], ['CB', 30, 21], ['CB', 50, 19], ['CB', 70, 21], ['RB', 89, 30], ['CM', 25, 50], ['DM', 50, 44], ['CM', 75, 50], ['ST', 36, 78], ['ST', 64, 78]],
   '4-1-4-1': [['GK', 50, 6], ['LB', 14, 26], ['CB', 37, 22], ['CB', 63, 22], ['RB', 86, 26], ['DM', 50, 39], ['LW', 14, 60], ['CM', 37, 56], ['CM', 63, 56], ['RW', 86, 60], ['ST', 50, 82]]
 };
+// roles per position: name, what it does, [attack, midfield, defence] shift, key attributes, shooting and assist weight
+const ROLES = {
+  GK: [['Goalkeeper', 'Stays home and makes saves', [0, 0, 0], [5], 1, 1], ['Sweeper keeper', 'Starts attacks and covers behind', [0, .12, 0], [5, 2, 0], 1, 1.5]],
+  CB: [['Central defender', 'Marks and clears', [0, 0, 0], [3, 4], 1, 1], ['Ball-playing defender', 'Passes out from the back', [.03, .12, -.08], [3, 2], .8, 1.8], ['Stopper', 'Steps out to win the ball early', [0, .05, .05], [4, 3], 1, .7]],
+  LB: [['Full back', 'Defends first, supports attacks', [0, 0, 0], [3, 0], 1, 1], ['Wing back', 'Runs the whole flank', [.2, .05, -.15], [0, 4, 2], 1.3, 1.6], ['Inverted full back', 'Moves inside as an extra midfielder', [-.05, .25, -.08], [2, 3], .8, 1.1]],
+  DM: [['Anchor', 'Shields the defence', [-.05, -.05, .15], [3, 4], .6, .7], ['Deep playmaker', 'Sets the tempo', [.05, .15, -.12], [2], .8, 1.7], ['Ball winner', 'Hunts the ball', [0, .08, .02], [3, 4, 0], .7, .8]],
+  CM: [['Central midfielder', 'Does a bit of everything', [0, 0, 0], [2, 4], 1, 1], ['Box to box', 'Arrives late in both boxes', [.12, -.02, .06], [4, 0, 1], 1.5, 1], ['Playmaker', 'Everything goes through him', [.02, .16, -.1], [2], .8, 1.7]],
+  AM: [['Attacking midfielder', 'Links midfield and attack', [0, 0, 0], [2, 1], 1, 1], ['Number ten', 'Creates for others', [-.02, .14, -.02], [2], .7, 1.6], ['Shadow striker', 'Runs beyond the striker', [.14, -.15, 0], [1, 0], 1.35, .8]],
+  LW: [['Winger', 'Beats his man and crosses', [0, 0, 0], [0, 2], .8, 1.4], ['Inside forward', 'Cuts in to shoot', [.12, -.1, -.02], [1, 0], 1.35, .8], ['Wide playmaker', 'Drifts inside to create', [-.06, .18, 0], [2], .7, 1.6]],
+  ST: [['Striker', 'Leads the line', [0, 0, 0], [1, 0], 1, 1], ['Target man', 'Holds the ball up', [-.03, .1, .02], [4, 1], .9, 1.7], ['Poacher', 'Lives in the box', [.08, -.08, -.02], [1], 1.15, .6], ['False nine', 'Drops deep to create', [-.08, .22, 0], [2, 1], .7, 2]]
+};
+ROLES.RB = ROLES.LB; ROLES.RW = ROLES.LW;
+const keyAvg = (p, r) => r[3].reduce((s, i) => s + p.at[i], 0) / r[3].length;
+const bestRole = (p, slot) => ROLES[slot].map((r, i) => [keyAvg(p, r) - (i ? 3 : 0), i]).sort((a, b) => b[0] - a[0])[0][1]; // the assistant's choice
+const roleEdge = (p, slot, r) => clamp((keyAvg(p, ROLES[slot][r]) - rate(p.at, slot)) * .1, -2.5, 2.5);
+const roleOf = (t, i) => { const id = t.on[i], slot = FORM[t.tac.f][i][0], k = i + ':' + id; if (t.mine && S.roles[i] >= 0 && ROLES[slot][S.roles[i]]) return S.roles[i]; return t.rc[k] ??= bestRole(S.players[id], slot); };
+const PREP = [['Nothing special', 'A normal week'], ['Attacking', 'Better going forward in the next match'], ['Defending', 'Harder to break down in the next match'], ['Set pieces', 'More dangerous corners and free kicks'], ['Light week', 'Fresher legs, less improvement']];
+const SHOUTS = { go: ['Encourage', 'Lifts a team that is behind'], more: ['Demand more', 'Can fire them up or annoy them'], push: ['Push up', 'More attack, less cover', [.05, 0, -.04]], tight: ['Stay tight', 'More cover, less attack', [-.05, 0, .06]], calm: ['Keep the ball', 'More control in midfield', [0, .05, 0]] };
 const MENT = ['Park the bus', 'Cautious', 'Balanced', 'Positive', 'All out attack'];
 const PRESS = ['Drop off', 'Mid block', 'High press'];
 const PASS = ['Short', 'Mixed', 'Direct'];
@@ -139,7 +157,7 @@ function makePlayer(pos, q, age, cl) {
   const at = SHAPE[pos].map(d => q + d + gauss() * 7);
   const fix = q - rate(at, pos);
   for (let i = 0; i < 6; i++) at[i] = clamp(Math.round(at[i] + fix), 5, 97);
-  const p = { id: S.nid++, n: pick(nm[0]) + ' ' + pick(nm[1]), nat, a: age, pos, at, pot: 0, cl, w: 0, cy: ri(1, 4), fit: 100, mor: ri(60, 80), inj: 0, ban: 0, yel: 0, g: 0, as: 0, ap: 0, rs: 0, cg: 0, ca: 0, lst: 0, no: 0, gr: 0, nx: 0 };
+  const p = { id: S.nid++, n: pick(nm[0]) + ' ' + pick(nm[1]), nat, a: age, pos, at, pot: 0, cl, w: 0, cy: ri(1, 4), fit: 100, mor: ri(60, 80), inj: 0, ban: 0, yel: 0, g: 0, as: 0, ap: 0, rs: 0, cg: 0, ca: 0, lst: 0, no: 0, gr: 0, nx: 0, ln: -1 };
   p.pot = clamp(Math.round(ovr(p) + Math.max(0, (27 - age)) * (0.4 + R() * 1.35)), ovr(p), 94);
   p.w = wageFor(p);
   S.players[p.id] = p;
@@ -208,11 +226,11 @@ function benchFor(cid, xi) {
 
 /* ---------- match engine ---------- */
 function newMatch(h, a, cup) {
-  const M = { h, a, cup: !!cup, min: 0, score: [0, 0], ev: [], shots: [0, 0], ot: [0, 0], xg: [0, 0], poss: [0, 0], fouls: [0, 0], done: false, pens: null, len: 90, T: [] };
+  const M = { h, a, cup: !!cup, min: 0, score: [0, 0], ev: [], shots: [0, 0], ot: [0, 0], xg: [0, 0], poss: [0, 0], fouls: [0, 0], cor: [0, 0], mm: [], done: false, pens: null, len: 90, T: [] };
   [h, a].forEach((c, k) => {
     const mine = c === S.me, tac = mine ? { ...S.tac } : { ...club(c).tac };
     const on = mine ? [...S.xi] : autoXI(c, tac.f);
-    M.T.push({ c, tac, on, bench: benchFor(c, on), subs: 5, fit: {}, rt: {}, min: {}, yc: {}, off: [], inj: [], talk: 0, mine });
+    M.T.push({ c, tac, on, bench: benchFor(c, on), subs: 5, fit: {}, rt: {}, min: {}, yc: {}, off: [], inj: [], talk: 0, mine, rc: {}, sh: null, next: 0, prep: mine ? S.prep : 0 });
     on.forEach(id => { if (id) enter(M.T[k], id); });
   });
   return M;
@@ -222,13 +240,13 @@ function power(t, home) {
   const sl = FORM[t.tac.f]; let s = [0, 0, 0], w = [0, 0, 0], gk = 12;
   for (let i = 0; i < 11; i++) {
     const id = t.on[i]; if (!id) continue;
-    const p = S.players[id], e = slotRate(p, sl[i][0]) * (.68 + .32 * t.fit[id] / 100) * (.95 + p.mor / 1000);
+    const p = S.players[id], e0 = slotRate(p, sl[i][0]) * (.68 + .32 * t.fit[id] / 100) * (.95 + p.mor / 1000), rn = roleOf(t, i), role = ROLES[sl[i][0]][rn], e = e0 + roleEdge(p, sl[i][0], rn);
     if (i === 0) { gk = e; continue; }
     const z = ZONE[sl[i][0]];
-    for (let j = 0; j < 3; j++) { s[j] += z[j] * e; w[j] += z[j]; }
+    for (let j = 0; j < 3; j++) { const y = Math.max(0, z[j] + role[2][j]); s[j] += y * e; w[j] += y; }
   }
-  const norm = [5.7, 4.6, 4.7], b = (home ? 1.03 : 1) * (1 + t.talk);
-  return { z: s.map((x, j) => (w[j] ? x / w[j] : 0) * Math.pow(w[j] / norm[j], .45) * b), gk: gk * (1 + t.talk) };
+  const norm = [5.7, 4.6, 4.7], b = (home ? 1.03 + (t.mine ? (S.fan - 50) * .0005 : 0) : 1) * (1 + t.talk), x = t.sh ? t.sh.z : [0, 0, 0], y = [t.prep === 1 ? .02 : 0, 0, t.prep === 2 ? .02 : 0];
+  return { z: s.map((v, j) => (w[j] ? v / w[j] : 0) * Math.pow(w[j] / norm[j], .45) * b * (1 + x[j] + y[j])), gk: gk * (1 + t.talk) };
 }
 const say = {
   build: ['{p} picks it up and drives at the defence', '{a} slips {p} in behind', '{p} finds space on the edge of the box', 'A cross comes in towards {p}', '{p} breaks clear', 'A loose ball falls to {p}'],
@@ -239,23 +257,31 @@ const say = {
 const fill = (s, o) => s.replace(/\{(\w)\}/g, (_, k) => o[k]);
 function wpick(arr) { let t = arr.reduce((s, x) => s + x[1], 0) * R(); for (const [v, w] of arr) if ((t -= w) <= 0) return v; return arr[arr.length - 1][0]; }
 
-function shot(M, k, pen) {
+// touchline shouts last twelve minutes
+function shout(M, k, key) {
+  const t = M.T[k], d = M.score[k] - M.score[1 - k], s = SHOUTS[key]; if (M.min < t.next) return '';
+  let z = s[2], x = `You shout: ${s[0].toLowerCase()}`;
+  if (key === 'go') { const ok = R() < (d < 0 ? .75 : .5); z = ok ? [.03, .03, .03] : [0, 0, 0]; x = ok ? 'The players respond to your encouragement' : 'No visible reaction from the players'; }
+  if (key === 'more') { const ok = R() < (d > 0 ? .35 : .62); z = ok ? [.045, .045, .02] : [-.03, -.03, -.02]; x = ok ? 'The players step it up' : 'The players look annoyed'; }
+  t.sh = { z, until: M.min + 12 }; t.next = M.min + 12; M.ev.push({ m: M.min, k, t: 'shout', x }); return x;
+}
+function shot(M, k, pen, set) { // set: 'c' for a corner, 'f' for a direct free kick
   const t = M.T[k], o = M.T[1 - k], sl = FORM[t.tac.f];
-  const SH = { GK: 0, CB: .35, LB: .3, RB: .3, DM: .4, CM: .9, AM: 1.7, LW: 1.7, RW: 1.7, ST: 2.7 }, AS = { GK: .05, CB: .3, LB: 1, RB: 1, DM: .8, CM: 1.4, AM: 2.2, LW: 2, RW: 2, ST: 1.1 };
+  const SH = { GK: 0, CB: .35, LB: .3, RB: .3, DM: .4, CM: .9, AM: 1.7, LW: 1.7, RW: 1.7, ST: 2.15 }, AS = { GK: .05, CB: .3, LB: 1, RB: 1, DM: .8, CM: 1.4, AM: 2.2, LW: 2, RW: 2, ST: 1.1 };
   const idx = t.on.map((id, i) => i).filter(i => t.on[i] && i > 0);
   if (!idx.length) return;
-  const pk = pen && t.mine ? t.on.indexOf(S.pk) : -1;
-  const si = pk > 0 ? pk : wpick(idx.map(i => [i, SH[sl[i][0]] * S.players[t.on[i]].at[1] / 55])), p = S.players[t.on[si]];
-  const oth = idx.filter(i => i !== si), ai = oth.length ? wpick(oth.map(i => [i, AS[sl[i][0]] * S.players[t.on[i]].at[2] / 60])) : si, a = S.players[t.on[ai]];
+  const rw = (i, n) => ROLES[sl[i][0]][roleOf(t, i)][n], pk = t.mine && (pen || set === 'f') ? t.on.indexOf(pen ? S.pk : S.fk) : -1;
+  const si = pk > 0 ? pk : set === 'f' ? idx.map(i => [S.players[t.on[i]].at[1] + S.players[t.on[i]].at[2], i]).sort((a, b) => b[0] - a[0])[0][1] : set === 'c' ? wpick(idx.map(i => [i, ({ CB: 2.2, ST: 2.4, DM: 1.3 }[sl[i][0]] || .8) * (S.players[t.on[i]].at[4] / 60) ** 2])) : wpick(idx.map(i => [i, SH[sl[i][0]] * rw(i, 4) * S.players[t.on[i]].at[1] / 55])), p = S.players[t.on[si]];
+  const oth = idx.filter(i => i !== si), ai = oth.length ? wpick(oth.map(i => [i, AS[sl[i][0]] * rw(i, 5) * S.players[t.on[i]].at[2] / 60])) : si, a = S.players[t.on[ai]];
   const kp = o.on[0] && S.players[o.on[0]], gk = power(o, k === 1).gk;
   const open = o.tac.press === 2 && t.tac.pass === 2 ? 1.12 : 1;
-  const xg = pen ? .76 : clamp((.03 + .3 * R() ** 2.6) * open * (t.tac.pass === 0 ? 1.05 : 1), .02, .6);
+  const xg = pen ? .76 : set ? (set === 'c' ? .03 + .09 * R() : .045 + .05 * R()) * (t.prep === 3 ? 1.4 : 1) : clamp((.03 + .3 * R() ** 2.6) * open * (t.tac.pass === 0 ? 1.05 : 1), .02, .6);
   const pg = clamp(xg * Math.exp((p.at[1] * (.7 + .3 * t.fit[p.id] / 100) - gk) / 42), .01, .92);
   M.shots[k]++; M.xg[k] += xg;
   const nm = { p: lastName(p), a: lastName(a), k: kp ? lastName(kp) : 'The keeper' };
-  const e = { m: M.min, k, p: p.id, si, xg, pre: pen ? `Penalty! ${nm.p} steps up` : fill(pick(say.build), nm) };
+  const e = { m: M.min, k, p: p.id, si, xg, set, pre: set === 'c' ? `Corner. ${nm.a} swings it in towards ${nm.p}` : set === 'f' ? `Free kick in a good position. ${nm.p} stands over it` : pen ? `Penalty! ${nm.p} steps up` : fill(pick(say.build), nm) };
   if (R() < pg) {
-    M.score[k]++; M.ot[k]++; e.t = 'goal'; e.pen = pen; e.a = !pen && a !== p && R() < .75 ? a.id : 0; e.s = [...M.score];
+    M.score[k]++; M.ot[k]++; e.t = 'goal'; e.pen = pen; e.a = !pen && set !== 'f' && a !== p && R() < .75 ? a.id : 0; e.s = [...M.score];
     e.x = fill(pick(say.goal), nm); t.rt[p.id] += 1.05; if (e.a) t.rt[a.id] += .65;
     for (const id of t.on) if (id) t.rt[id] += .07;
     o.on.forEach((id, i) => { if (id) o.rt[id] -= i < 5 ? .17 : .07; });
@@ -286,11 +312,13 @@ function step(M, autoMine) {
   const k = R() < mid(0) / (mid(0) + mid(1)) ? 0 : 1, t = M.T[k], o = M.T[1 - k];
   M.poss[k]++; M.k = k;
   const A = [.68, .86, 1, 1.15, 1.32], D = [.68, .85, 1, 1.13, 1.38];
-  const pc = .262 * Math.exp((P[k].z[0] - P[1 - k].z[2]) / 29) * A[t.tac.ment] * D[o.tac.ment] * (o.tac.press === 0 ? .97 : 1) * (t.tac.press === 2 ? 1.05 : 1) * (t.tac.pass === 2 ? 1.05 : 1);
-  if (R() < clamp(pc, .03, .7)) shot(M, k, R() < .012);
+  M.T.forEach(t => { if (t.sh && M.min > t.sh.until) t.sh = null; });
+  const pc = .226 * Math.exp((P[k].z[0] - P[1 - k].z[2]) / 29) * A[t.tac.ment] * D[o.tac.ment] * (o.tac.press === 0 ? .97 : 1) * (t.tac.press === 2 ? 1.05 : 1) * (t.tac.pass === 2 ? 1.05 : 1);
+  const e0 = R() < clamp(pc, .03, .7) ? shot(M, k, R() < .012) : null;
+  if (e0 && e0.t !== 'goal' && R() < .42) { M.cor[k]++; if (R() < .4) shot(M, k, false, 'c'); } else if (!e0 && R() < .03) { M.cor[k]++; if (R() < .3) shot(M, k, false, 'c'); }
   // fouls, cards, injuries
   if (R() < .24) {
-    const f = 1 - k, ft = M.T[f], on = ft.on.map((id, i) => i).filter(i => i && ft.on[i]); M.fouls[f]++;
+    const f = 1 - k, ft = M.T[f], on = ft.on.map((id, i) => i).filter(i => i && ft.on[i]); M.fouls[f]++; if (!e0 && R() < .055) shot(M, k, false, 'f');
     if (on.length && R() < .16 + ft.tac.press * .02) {
       const i = pick(on), id = ft.on[i], nm = lastName(S.players[id]);
       if (R() < .025) sendOff(M, f, i);
@@ -298,6 +326,7 @@ function step(M, autoMine) {
       else { ft.yc[id] = 1; ft.rt[id] -= .15; M.ev.push({ m: M.min, k: f, p: id, t: 'yel', x: `${nm} goes into the book` }); }
     }
   }
+  M.mm.push((k ? -1 : 1) * clamp(.2 + pc * .6 + M.ev.slice(from).reduce((s, e) => s + (e.xg || 0) * 2 + (e.t === 'goal' ? .6 : 0), 0), 0, 1.6));
   M.T.forEach((t, k) => {
     t.on.forEach((id, i) => {
       if (!id) return;
@@ -431,8 +460,9 @@ function applyMatch(M, fix) {
   for (const e of M.ev) if (e.t === 'goal') { S.players[e.p].g++; if (e.a) S.players[e.a].as++; }
 }
 function attendance(h, a, cup) {
-  const c = club(h), fm = c.form.reduce((s, x) => s + (x === 'W' ? .04 : x === 'L' ? -.04 : 0), 0);
+  const c = club(h); let fm = c.form.reduce((s, x) => s + (x === 'W' ? .04 : x === 'L' ? -.04 : 0), 0);
   const mult = h === S.me ? facility(c).att * clamp(1.9 - .9 * S.tp, .4, 1.3) : 1;
+  if (h === S.me) fm += (S.fan - 55) * .003;
   if (c.crowd) return Math.round(Math.min(c.cap, c.crowd * mult * clamp(1 + fm * 2 + (club(a).q - c.q) * .03 + (club(a).q > 72 ? .35 : 0) + (cup ? .1 : 0) + (R() - .5) * .3, .4, 2.6)));
   return Math.round(Math.min(c.cap, c.cap * mult * clamp(.7 + fm + (club(a).q - c.q) * .012 + (cup ? -.05 : 0) + (club(a).q > 72 ? .08 : 0) + R() * .08, .3, 1)));
 }
@@ -468,6 +498,7 @@ function finishDay(played) {
   }
   if (c.bal < 0) { S.conf -= 2; if (S.day % 4 === 0) mail('The club is in debt', 'The board want the overdraft cleared. Sell players or cut the wage bill.'); }
   S.conf = clamp(S.conf, 0, 100);
+  matchday(played, mine, type);
   weekly(); S.day++; S.tick++;
   if (windowOpen()) { aiMarket(); offers(); }
   const lr = type === 'L' ? leagueRound() : 0, win = world().win;
@@ -504,11 +535,11 @@ function weekly() {
   const pace = 27 / S.cal.length; // same yearly growth however long the calendar is
   for (const p of Object.values(S.players)) {
     const me = p.cl === S.me, c = p.cl >= 0 ? club(p.cl) : null, rest = me && S.trf === 4;
-    p.fit = Math.min(100, p.fit + (100 - p.fit) * (rest ? .82 : .66 + (me ? S.staff.ph * .03 : 0)) + 5); if (me && p.inj > 1 && R() < S.staff.ph * .07) p.inj--; if (p.inj) p.inj--;
+    p.fit = Math.min(100, p.fit + (100 - p.fit) * (rest || (me && S.prep === 4) ? .82 : .66 + (me ? S.staff.ph * .03 : 0)) + 5); if (me && p.inj > 1 && R() < S.staff.ph * .07) p.inj--; if (p.inj) p.inj--;
     p.mor += (68 - p.mor) * .05;
     const o = ovr(p), tr = c ? c.trn : 1, before = o;
     if (p.a < 30 && o < p.pot) {
-      const pr = (p.a < 20 ? .3 : p.a < 23 ? .23 : p.a < 26 ? .14 : .07) * (.7 + tr * .13) * (p.ap > S.day * .4 ? 1.35 : .85) * (rest ? .5 : 1) * (me ? .94 + S.staff.co * .06 : 1);
+      const pr = (p.a < 20 ? .3 : p.a < 23 ? .23 : p.a < 26 ? .14 : .07) * (.7 + tr * .13) * (p.ap > S.day * .4 ? 1.35 : .85) * (rest ? .5 : 1) * (p.ln >= 0 ? 1.2 : 1) * (me && S.prep === 4 ? .7 : 1) * (me ? .94 + S.staff.co * .06 : 1);
       if (R() < pr * pace) grow(p, 2, me ? S.trf : 0);
     } else if (p.a > 30 && R() < (p.a - 30) * .035 * pace) { const i = pick([0, 0, 4, 1, 2, 3, 5]); p.at[i] = Math.max(5, p.at[i] - 2); }
     if (me) p.gr += ovr(p) - before;
@@ -553,16 +584,17 @@ function release(p) { const cost = Math.round(p.w * 8); money(-cost, 'Contracts 
 function aiMarket() {
   for (let i = 0; i < 2; i++) {
     const b = pick(S.clubs.filter(c => c.id !== S.me)), pos = pick(POS.slice(1)), mine = squad(b.id).filter(p => p.pos === pos).sort((a, z) => ovr(a) - ovr(z));
-    const t = Object.values(S.players).filter(p => p.pos === pos && p.cl !== b.id && p.cl !== S.me && Math.abs(ovr(p) - b.q - 2) < 4 && p.a < 31 && (p.cl < 0 || squad(p.cl).filter(x => x.pos === pos).length > 2));
+    const t = Object.values(S.players).filter(p => p.pos === pos && p.cl !== b.id && p.cl !== S.me && p.ln < 0 && Math.abs(ovr(p) - b.q - 2) < 4 && p.a < 31 && (p.cl < 0 || squad(p.cl).filter(x => x.pos === pos).length > 2));
     if (!t.length || !mine.length) continue;
     const p = pick(t), from = p.cl; news(p, from, b.id, from < 0 ? 0 : value(p)); p.cl = b.id; p.no = 0; p.cy = 3;
-    if (mine.length > 3) { mine[0].cl = -1; mine[0].no = 0; }
+    if (mine.length > 3 && mine[0].ln < 0) { mine[0].cl = -1; mine[0].no = 0; }
   }
 }
 function offers() {
   for (const p of squad(S.me)) {
+    if (p.ln >= 0) continue;
     if (S.mail.some(m => m.offer && m.offer.p === p.id && !m.done)) continue;
-    const o = ovr(p); if (R() > (p.lst ? .45 : p.nx > S.day ? 0 : o >= club(S.me).q ? .028 : .01)) continue;
+    const o = ovr(p); if (R() > (p.lst || S.un[p.id] ? .45 : p.nx > S.day ? 0 : o >= club(S.me).q ? .028 : .01)) continue;
     const b = S.clubs.filter(c => c.id !== S.me && c.q > o - 9 && c.q < o + 9); if (!b.length) continue;
     const c = pick(b), f = roundMoney(value(p) * (p.lst ? .78 + R() * .3 : .95 + R() * .45));
     mail(`${c.name} bid for ${p.n}`, `They offer ${eur(f)}. His value is about ${eur(value(p))}.`, { offer: { p: p.id, c: c.id, f, x: S.day + 2, max: roundMoney(f * (1 + R() * .28)) } });
@@ -572,7 +604,7 @@ function offers() {
 const eur = n => { const s = n < 0 ? '−' : '', a = Math.abs(n); return s + '€' + (a >= 1e6 ? (a / 1e6).toFixed(a >= 1e7 ? 1 : 2).replace(/\.?0+$/, '') + 'm' : a >= 1e3 ? Math.round(a / 1e3) + 'k' : Math.round(a)); };
 
 // scouting: other clubs' players show as ranges until a report comes back
-const known = p => p.cl === S.me || (S.sc[p.id] !== undefined && S.sc[p.id] <= S.tick);
+const known = p => p.cl === S.me || p.ln === S.me || (S.sc[p.id] !== undefined && S.sc[p.id] <= S.tick);
 const pending = p => p.cl !== S.me && S.sc[p.id] > S.tick;
 const scoutMax = () => 2 + S.staff.sc, scoutsOut = () => Object.values(S.sc).filter(t => t > S.tick).length;
 const fuzz = (p, i, v) => { const w = 4 + Math.round(hash(p.id * 7 + i) * 4), lo = Math.round(v - w * hash(p.id * 13 + i * 5)); return [clamp(lo, 1, 99), clamp(lo + w, 1, 99)]; };
@@ -600,6 +632,9 @@ function endSeason() {
   T.forEach((t, d) => t.forEach((r, i) => { club(r.id).last = i + 1 + d * n; const e = (n + 1 - 2 * i) * 12 / n; club(r.id).q = clamp(club(r.id).q + e * .06, 48, 92); }));
   const low = Math.min(...T[0].map(r => club(r.id).q));
   out.up.forEach(id => { club(id).div = 0; club(id).q = Math.max(club(id).q, low - 1) + 1; }); out.down.forEach(id => { club(id).div = 1; club(id).q -= 1.5; });
+  const ps = Object.values(S.players).filter(p => p.cl >= 0 && club(p.cl).div === div && p.ap > S.cal.length * .4).sort((a, b) => avgR(b) - avgR(a))[0]; if (ps) out.pots = [ps.n, ps.cl, avgR(ps).toFixed(2)];
+  out.back = []; for (const p of Object.values(S.players)) if (p.ln >= 0) { if (p.ln === S.me) out.back.push(p.n); p.cl = p.ln; p.ln = -1; p.no = 0; }
+  S.prom = {}; S.un = {}; S.mo = null;
   // players age, retire, leave
   out.left = []; out.ret = [];
   for (const p of Object.values(S.players)) {
@@ -634,7 +669,7 @@ function youth(c, out) { for (let i = 0; i < 3; i++) { const p = makePlayer(pick
 const rich = () => { const q = S.clubs.filter(c => c.div === 0).map(c => c.q); return Math.round(Math.exp((q.reduce((a, b) => a + b, 0) / q.length - 68) * .09) * 20) / 20; }; // how much money a league has
 const freeQ = () => { const q = club(S.me) ? club(S.me).q : 65; return clamp(Math.round(q - 8 + gauss() * 7), 44, 80); };
 function migrate() { // fields added after version 1.1
-  const D = { own: -1, cash: 0, tp: 1, build: [], staff: { co: 1, ph: 1, sc: 1 }, bud: null, deal: null, deals: [], press: null, ach: [], rec: { w: 0, d: 0, l: 0, buy: 0, sell: 0 }, sale: 0, spent: 0 };
+  const D = { own: -1, cash: 0, tp: 1, build: [], staff: { co: 1, ph: 1, sc: 1 }, bud: null, deal: null, deals: [], press: null, ach: [], rec: { w: 0, d: 0, l: 0, buy: 0, sell: 0 }, sale: 0, spent: 0, roles: Array(11).fill(-1), prep: 0, fk: 0, fan: 55, sl: [], prom: {}, un: {}, tk: {}, mo: null, totw: null, awards: [] };
   for (const k in D) if (S[k] === undefined) S[k] = D[k];
   if (!S.bud && S.fx) setBudget(); if (!S.bud) S.bud = { t: 0, w: 0, asked: 0 };
 }
@@ -687,7 +722,7 @@ function finishBuild(b) {
   if (b.k === 'stand') { x.s[b.i] += b.add; c.cap = x.s.reduce((a, z) => a + z, 0); if (c.crowd) c.crowd = Math.round(c.crowd + b.add * .35); } else if (b.k === 'roof') x.r[b.i] = 1; else if (b.k === 'trn' || b.k === 'yth') c[b.k]++; else x[b.k]++;
 }
 // owning clubs
-const clubValue = c => { const x = stad(c), m = rich(); return roundMoney(Math.max(2e5, squad(c.id).reduce((s, p) => s + value(p), 0) * .5 + c.cap * 320 * m + (c.trn + c.yth + x.shop + x.food + x.vip + x.park) * 9e4 * m + c.bal * .95)); };
+const clubValue = c => { const x = stad(c), m = rich(); return roundMoney(Math.max(2e5, squad(c.id).reduce((s, p) => s + (p.ln < 0 ? value(p) : 0), 0) * .5 + c.cap * 320 * m + (c.trn + c.yth + x.shop + x.food + x.vip + x.park) * 9e4 * m + c.bal * .95)); };
 function buyClub(id) { // selling the club you own is part of the deal, at a quick-sale price
   const c = club(id), back = S.own >= 0 ? Math.round(clubValue(club(S.own)) * .9) : 0, price = Math.round(clubValue(c) * 1.05);
   if (S.cash + back < price) return `You need ${eur(price)} and have ${eur(S.cash + back)}${back ? ', counting your current club' : ''}.`;
@@ -713,6 +748,51 @@ function business(mine) { // daily club income, building work, offers and press
   if (S.own === S.me && R() < (S.sale ? .22 : .012) && !S.mail.some(m => m.take && !m.done)) { const f = roundMoney(clubValue(c) * (S.sale ? .88 + R() * .27 : 1 + R() * .35)); mail('An offer for your club', `An investment group offers ${eur(f)} for ${c.name}. You would stay on as manager.`, { take: { f, x: S.day + 3 } }); }
   S.mail.forEach(m => { if (m.take && !m.done && m.take.x < S.day) m.done = 'Offer expired'; });
 }
+/* ---------- loans, talks, awards and fans ---------- */
+function loanWhy(p) { // why a loan is not possible, or an empty text
+  if (p.ln >= 0) return 'He is already on loan.'; if (p.cl < 0) return 'He has no club. Offer him a contract instead.';
+  if (!windowOpen()) return 'Loans are only possible while the window is open.'; if (squad(S.me).filter(x => x.ln >= 0).length >= 5) return 'You already have five players on loan.';
+  if (ovr(p) > club(S.me).q + 7) return 'He would not drop to this level.';
+  const better = squad(p.cl).filter(x => x.pos === p.pos && x !== p && ovr(x) >= ovr(p)).length; return better >= (p.a < 23 ? 1 : 2) || p.lst ? '' : 'His club need him this season.';
+}
+const loanFee = p => roundMoney(value(p) * .05);
+function loanIn(p) { const f = loanFee(p); money(-f, 'Transfers out'); S.bud.t -= f; p.ln = p.cl; p.cl = S.me; p.no = 0; p.gr = 0; p.mor = 78; numberSquad(S.me); news(p, p.ln, S.me, f); refill(p.ln, p.pos); }
+function loanOut(p) { // finds a club where he would play
+  const o = ovr(p), c = S.clubs.filter(c => c.id !== S.me && Math.abs(c.q - o - 1) < 5).map(c => [squad(c.id).filter(x => x.pos === p.pos && ovr(x) >= o).length + R(), c]).sort((a, b) => a[0] - b[0])[0];
+  if (!c) return null; p.ln = S.me; p.cl = c[1].id; p.no = 0; p.lst = 0; S.xi = S.xi.map(x => x === p.id ? null : x); fixXI(); numberSquad(p.cl); news(p, S.me, p.cl, 0); return c[1];
+}
+const recall = p => { p.cl = S.me; p.ln = -1; p.no = 0; numberSquad(S.me); };
+function talkTo(p, k) { // praise, criticise or promise playing time; once every four match days
+  if (S.tk[p.id] > S.tick) return 'You spoke to him recently. Give it a few match days.'; S.tk[p.id] = S.tick + 4; const good = avgR(p) >= 6.7;
+  const m = n => p.mor = clamp(p.mor + n, 15, 100);
+  if (k === 'praise') { if (good || !p.ap) { m(8); return 'He appreciates it.'; } m(-3); return 'He knows he has not played well. It sounded hollow.'; }
+  if (k === 'warn') { if (!good && p.ap && R() < .65) { m(5); return 'He takes it well and wants to put it right.'; } m(-9); return 'He feels that is unfair.'; }
+  S.prom[p.id] = { ap: p.ap, end: S.tick + 8 }; delete S.un[p.id]; m(12); return 'He is happy. He expects at least four of the next eight matches.';
+}
+function matchday(played, mine, type) {
+  const div = club(S.me).div;
+  if (type === 'L' && played.some(([, M]) => club(M.h).div === div)) { // form tables for the monthly awards and the team of the week
+    S.mo = S.mo || { n: 0, p: {}, c: {} }; S.mo.n++; const best = [];
+    for (const [f, M] of played) if (club(M.h).div === div) M.T.forEach((t, k) => {
+      const d = M.score[k] - M.score[1 - k]; S.mo.c[t.c] = (S.mo.c[t.c] || 0) + (d > 0 ? 3 : d ? 0 : 1);
+      for (const id in t.min) if (t.min[id] > 30) { const r = clamp(t.rt[id] + Math.sign(d) * .2, 3, 10), x = S.mo.p[id] = S.mo.p[id] || [0, 0]; x[0]++; x[1] += r; best.push([+id, r, t.c]); }
+    });
+    if (best.length) { const g = { G: ['GK'], D: ['LB', 'CB', 'RB'], M: ['DM', 'CM', 'AM'], F: ['LW', 'RW', 'ST'] }; best.sort((a, b) => b[1] - a[1]); S.totw = Object.entries({ G: 1, D: 4, M: 3, F: 3 }).flatMap(([k, n]) => best.filter(b => g[k].includes(S.players[b[0]].pos)).slice(0, n)).map(b => [b[0], +b[1].toFixed(1), b[2]]); }
+    if (S.mo.n >= 4) {
+      const p = Object.entries(S.mo.p).filter(x => x[1][0] > 2).map(([id, x]) => [S.players[id], x[1] / x[0]]).filter(x => x[0] && x[0].cl >= 0).sort((a, b) => b[1] - a[1]), y = p.find(x => x[0].a <= 21), c = Object.entries(S.mo.c).sort((a, b) => b[1] - a[1] || (+b[0] === S.me) - (+a[0] === S.me))[0];
+      if (p[0]) { S.awards.unshift([S.season, leagueRound() + 1, p[0][0].n, p[0][0].cl, y ? y[0].n : '', y ? y[0].cl : -1, +c[0]]); S.awards.length = Math.min(S.awards.length, 12); if (p[0][0].cl === S.me) { p[0][0].mor = 100; mail(`${p[0][0].n} is player of the month`, 'His average rating was the best in the division.'); } }
+      if (+c[0] === S.me) { const b = salary() * 3; S.cash += b; S.conf += 3; S.fan += 2; mail('You are manager of the month', `Your club took the most points in the last four rounds. Your bonus is ${eur(b)}.`); }
+      S.mo = null;
+    }
+  }
+  if (mine) {
+    const w = winner(mine), d = w < 0 ? .1 : w === S.me ? 1.6 : -1.7; S.fan += d * (mine.h === S.me ? 1.2 : 1) - (S.tp > 1.1 ? (S.tp - 1) * 1.6 : 0) + (S.tp < 1 ? .35 : 0);
+    const t = mine.T[mine.h === S.me ? 0 : 1]; for (const id in t.min) if (S.un[id]) S.players[id].mor = Math.min(100, S.players[id].mor + 2);
+  }
+  S.fan = clamp(S.fan + (55 - S.fan) * .012, 0, 100);
+  for (const id in S.prom) { const p = S.players[id], x = S.prom[id]; if (!p || p.cl !== S.me) delete S.prom[id]; else if (p.ap - x.ap >= 4) { p.mor = clamp(p.mor + 6, 15, 100); delete S.prom[id]; } else if (S.tick >= x.end) { p.mor = clamp(p.mor - 25, 15, 100); delete S.prom[id]; mail(`${p.n} feels let down`, 'You promised him playing time and did not keep your word.'); } }
+  for (const p of squad(S.me)) { if (S.un[p.id]) { if (p.mor > 66) delete S.un[p.id]; } else if (p.ln < 0 && p.mor < 34 && ovr(p) >= club(S.me).q - 3 && R() < .14) { S.un[p.id] = 1; mail(`${p.n} wants to leave`, 'He is unhappy. Talk to him, play him more, or expect offers from other clubs.'); } }
+}
 const MEDALS = [['first', 'First win', () => S.rec.w >= 1], ['w50', '50 wins', () => S.rec.w >= 50], ['w200', '200 wins', () => S.rec.w >= 200], ['cup', 'First trophy', () => S.trophies.length >= 1], ['five', 'Five trophies', () => S.trophies.length >= 5], ['cont', 'Continental champions', () => world().cont && S.trophies.some(t => t[1] === world().cont.name)], ['up', 'Promotion', () => S.last && S.last.club === S.me && S.last.up.includes(S.me)], ['own', 'Own a club', () => S.own >= 0], ['deal', '25 transfers', () => S.rec.buy + S.rec.sell >= 25], ['big', '50,000 seats', () => club(S.me).cap >= 50000], ['cash', '€50m of your own', () => S.cash >= 5e7], ['ten', 'Ten seasons', () => S.season > 10]];
 function medals() { for (const [k, n, f] of MEDALS) if (!S.ach.includes(k) && f()) { S.ach.push(k); mail(`Milestone: ${n}`, 'It has been added to your honours.'); } }
 
@@ -727,7 +807,7 @@ function realPlayer(txt, c, seen, need, stars) { // stars: the club's best are r
   const p = makePlayer(pos, +k[1] || Math.round(c.q - (stars ? 11 : 4) + hash(h) * 6 + hash(h + 1) * 3 - (+no > 60 ? 3 : 0)), +k[2] || 20 + Math.floor(hash(h + 2) * 12), c.id);
   p.n = n; p.nat = co ? NATIONS[co] : IR.squads[c.name] ? 'Iran' : ''; if (+no && !squad(c.id).some(x => x !== p && x.no === +no)) p.no = +no;
 }
-function newGame(me, name, w = 'nordic', owner) {
+function newGame(me, name, w = 'nordic', owner, own) {
   const seen = new Set();
   S = { v: 2, w, nid: 1, season: 1, day: 0, me, name, players: {}, clubs: [], mail: [], news: [], conf: 60, trophies: [], hist: [], led: {}, trf: 0, tac: { f: '4-4-2', ment: 2, press: 1, pass: 1 }, xi: [], last: null, tick: 0, sc: {}, pk: 0 };
   migrate();
@@ -750,6 +830,7 @@ function newGame(me, name, w = 'nordic', owner) {
     }
   }
   for (let i = 0; i < 40; i++) makePlayer(pick(POS), freeQ(), ri(19, 33), -1);
+  if (own) Object.assign(club(me), own); // a club the player created takes this place in the league
   if (owner) { S.own = me; S.cash = roundMoney(4e6 * rich()); }
   newSeason(); seasonDeals(); S.tac.f = bestForm(me); S.xi = autoXI(me, S.tac.f);
   mail(`Welcome to ${club(me).name}`, `The board's target this season: ${targetText().toLowerCase()}. You have ${eur(club(me).bal)} to spend, and the transfer window is open until round ${world().win[0]}.`);
@@ -759,11 +840,11 @@ function takeJob(cid) {
   S.build.forEach(finishBuild); S.build = [];
   S.me = cid; S.sacked = 0; S.conf = 55; S.led = {}; S.bids = {}; S.mail = []; S.over = S.day >= S.cal.length ? 1 : 0; club(cid).bal = Math.max(club(cid).bal, 300000);
   const e = S.clubs.filter(c => c.div === club(cid).div).sort((a, b) => b.q - a.q).findIndex(c => c.id === cid) + 1; S.target = aim(e);
-  squad(cid).forEach(p => p.gr = 0); setBudget(); S.deal = null; sponsorOffers(); S.press = null; S.tac.f = bestForm(cid); S.xi = autoXI(cid, S.tac.f);
+  squad(cid).forEach(p => p.gr = 0); setBudget(); S.deal = null; sponsorOffers(); S.press = null; S.fan = 55; S.prom = {}; S.un = {}; S.mo = null; S.roles = Array(11).fill(-1); S.pk = S.fk = 0; S.tac.f = bestForm(cid); S.xi = autoXI(cid, S.tac.f);
   mail(`Welcome to ${club(cid).name}`, `A fresh start. The board's target: ${targetText().toLowerCase()}.`);
 }
-const PK = ['id', 'n', 'nat', 'a', 'pos', 'at', 'pot', 'cl', 'w', 'cy', 'fit', 'mor', 'inj', 'ban', 'yel', 'g', 'as', 'ap', 'rs', 'cg', 'ca', 'lst', 'no', 'gr', 'nx'];
+const PK = ['id', 'n', 'nat', 'a', 'pos', 'at', 'pot', 'cl', 'w', 'cy', 'fit', 'mor', 'inj', 'ban', 'yel', 'g', 'as', 'ap', 'rs', 'cg', 'ca', 'lst', 'no', 'gr', 'nx', 'ln'];
 function pack() { return JSON.stringify({ ...S, players: Object.values(S.players).map(p => PK.map(k => k === 'fit' || k === 'mor' || k === 'rs' ? Math.round(p[k] * 10) / 10 : p[k])) }); }
-function unpack(j) { const o = JSON.parse(j), P = {}; o.players.forEach(a => { const p = {}; PK.forEach((k, i) => p[k] = a[i]); P[p.id] = p; }); o.players = P; S = o; S.w = S.w || 'nordic'; migrate(); return S; }
+function unpack(j) { const o = JSON.parse(j), P = {}; o.players.forEach(a => { const p = {}; PK.forEach((k, i) => p[k] = a[i]); if (p.ln === undefined) p.ln = -1; P[p.id] = p; }); o.players = P; S = o; S.w = S.w || 'nordic'; migrate(); return S; }
 
-if (typeof module !== 'undefined') module.exports = { newGame, get S() { return S; }, simOthers, finishDay, endSeason, pack, unpack, table, todays, squad, ovr, aclTable, world, WORLD, clubRows, clubValue, buyClub, sellClub, setBudget, shiftBudget, afford, startBuild, stad, facility, rich, salary, buildList, askBoard, fixXI, takeJob, club, posOf, eur, wageBill, sponsorOf, upkeep, value, avgR, newMatch, playOut, bid, asking, sign, wants, demand, windowOpen, FORM, autoXI };
+if (typeof module !== 'undefined') module.exports = { newGame, get S() { return S; }, simOthers, finishDay, endSeason, pack, unpack, table, todays, squad, ovr, aclTable, world, WORLD, clubRows, clubValue, buyClub, sellClub, setBudget, shiftBudget, afford, startBuild, stad, facility, rich, salary, buildList, askBoard, loanIn, loanOut, loanWhy, shout, talkTo, ROLES, SHOUTS, fixXI, takeJob, club, posOf, eur, wageBill, sponsorOf, upkeep, value, avgR, newMatch, playOut, bid, asking, sign, wants, demand, windowOpen, FORM, autoXI };

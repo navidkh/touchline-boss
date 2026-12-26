@@ -11,7 +11,7 @@ for (const [me, w] of [[0, 'nordic'], [1, 'iran'], [30, 'iran'], [3, 'england'],
     }
     for (const d of [0, 1]) { const t = E.table(d); assert.equal(t.length, E.S.clubs.filter(c => c.div === d).length); assert(t.every(r => r.p === t.length * 2 - 2)); }
     assert(E.S.cup.win >= 0); if (w !== 'nordic') { assert(E.S.acl.win >= 0); for (const k of [0, 1]) assert(E.aclTable(k).every(r => r.p === 8)); }
-    E.S.sacked = 0; E.endSeason(); E.unpack(E.pack());
+    for (const p of E.squad(me).slice(3, 7)) E.loanOut(p); const L = Object.values(E.S.players).filter(p => p.ln >= 0); assert(L.length); E.S.sacked = 0; E.endSeason(); assert(Object.values(E.S.players).every(p => p.ln < 0 && E.S.fan >= 0)); E.unpack(E.pack());
     for (const c of E.S.clubs) assert(E.squad(c.id).length >= 16, c.name);
     assert(E.pack().length < 5e5);
   }
