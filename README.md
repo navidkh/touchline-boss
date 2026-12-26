@@ -4,8 +4,9 @@ A football manager game for one player, self-hosted on CasaOS. Works on phone an
 
 Leagues to choose from:
 
-- **Asia 2026-27:** Iran, Saudi Arabia and Japan, with national cups and the AFC Champions League Elite
-- **Europe 2026-27:** England, Spain, Germany, Italy and Sweden, with national cups and a European Champions League
+- **Asia 2026-27:** Iran, Saudi Arabia, Japan, South Korea, UAE and Qatar, with national cups and the AFC Champions League Elite
+- **Europe 2026-27:** England, Spain, Germany, Italy, France, Portugal, Netherlands, Turkey, Belgium, Scotland, Norway and Sweden, with national cups and a European Champions League
+- **South America 2026:** Brazil, with the Copa do Brasil and the Copa Libertadores
 - **Invented Nordic league:** two divisions of 12 and a cup
 
 Tactics cover formations, player roles, match preparation, set pieces and touchline shouts. There are loans, a squad planner,
@@ -13,6 +14,7 @@ player talks, fan support and monthly awards. You can also create your own club.
 The coach forecasts your next match, suggests a plan, advises during matches and explains defeats. Difficulty is on the Club page.
 
 Every real league has two divisions with promotion and relegation. Play as a hired manager, or as an owner who can buy and sell clubs.
+Other clubs, at home and abroad, offer good managers a job, and you can apply for one under Club, Jobs. Only one country is simulated at a time: when you move abroad your record comes along and the old league is dropped.
 Matches and the stadium are drawn in 3D with [three.js](https://threejs.org) (MIT), with a flat pitch as the fallback.
 
 `web/iran.js` holds the Iranian clubs and squads. Squads for 14 clubs come from Wikipedia, read in December 2026.

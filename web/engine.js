@@ -113,7 +113,7 @@ const WORLD = {
   iran: { divs: ['Persian Gulf Pro League', 'Azadegan League'], short: ['Pro League', 'Azadegan'], cup: 'Hazfi Cup', pr: 4, rounds: 34, win: [5, 17, 21], cupAt: [1, 6, 11, 16, 22, 30], aclAt: [2, 4, 7, 9, 12, 14, 18, 20, 24, 27, 29, 32] },
   nordic: { divs: ['First Division', 'Second Division'], short: ['First Division', 'Second Division'], cup: 'Crown Cup', pr: 2, rounds: 22, win: [5, 10, 14], cupAt: [2, 6, 11, 15, 19], aclAt: [] }
 };
-const ASIA = { name: 'Champions League Elite', of: 'Asia', tab: 'Asia', reg: ['West', 'East'] }, EURO = { name: 'Champions League', of: 'Europe', tab: 'Europe', reg: ['Group A', 'Group B'] };
+const ASIA = { name: 'Champions League Elite', of: 'Asia', tab: 'Asia', reg: ['West', 'East'] }, EURO = { name: 'Champions League', of: 'Europe', tab: 'Europe', reg: ['Group A', 'Group B'] }, LIBERTA = { name: 'Copa Libertadores', of: 'South America', tab: 'Libertadores', reg: ['Group A', 'Group B'] };
 Object.assign(WORLD.iran, { name: 'Iran', ticket: 13, cont: ASIA, n: 3, start: IR.start });
 Object.assign(WORLD.nordic, { name: 'Invented Nordic league', ticket: 13 });
 { // the other leagues share one calendar pattern. side: which half of the continental draw the home clubs are in
@@ -125,17 +125,30 @@ Object.assign(WORLD.nordic, { name: 'Invented Nordic league', ticket: 13 });
   add('spain', 'Spain', ['La Liga', 'Segunda División'], ['La Liga', 'Segunda'], 'Copa del Rey', 3, [20, 20], 24, EURO, 5);
   add('germany', 'Germany', ['Bundesliga', '2. Bundesliga'], ['Bundesliga', '2. Liga'], 'DFB-Pokal', 2, [18, 18], 21, EURO, 4);
   add('italy', 'Italy', ['Serie A', 'Serie B'], ['Serie A', 'Serie B'], 'Coppa Italia', 3, [20, 20], 22, EURO, 4);
+  add('france', 'France', ['Ligue 1', 'Ligue 2'], ['Ligue 1', 'Ligue 2'], 'Coupe de France', 2, [18, 18], 20, EURO, 4);
+  add('portugal', 'Portugal', ['Primeira Liga', 'Liga Portugal 2'], ['Primeira', 'Liga 2'], 'Taça de Portugal', 2, [18, 18], 18, EURO, 3);
+  add('netherlands', 'Netherlands', ['Eredivisie', 'Eerste Divisie'], ['Eredivisie', 'Eerste'], 'KNVB Cup', 2, [18, 20], 20, EURO, 3);
+  add('turkey', 'Turkey', ['Süper Lig', '1. Lig'], ['Süper Lig', '1. Lig'], 'Turkish Cup', 3, [18, 20], 16, EURO, 2);
+  add('belgium', 'Belgium', ['Pro League', 'Challenger Pro League'], ['Pro League', 'Challenger'], 'Belgian Cup', 2, [18, 15], 18, EURO, 2);
+  add('scotland', 'Scotland', ['Premiership', 'Championship'], ['Premiership', 'Championship'], 'Scottish Cup', 1, [12, 10], 20, EURO, 2);
+  add('norway', 'Norway', ['Eliteserien', 'First Division'], ['Eliteserien', 'First Division'], 'Norwegian Cup', 2, [16, 16], 18, EURO, 1);
+  add('brazil', 'Brazil', ['Série A', 'Série B'], ['Série A', 'Série B'], 'Copa do Brasil', 4, [20, 20], 14, LIBERTA, 6);
+  add('korea', 'South Korea', ['K League 1', 'K League 2'], ['K League 1', 'K League 2'], 'Korean Cup', 2, [12, 17], 15, ASIA, 3, 1, ['Jeonbuk Hyundai Motors', 'Daejeon Hana Citizen', 'Pohang Steelers']);
+  add('uae', 'UAE', ['UAE Pro League', 'First Division League'], ['Pro League', 'First Division'], "President's Cup", 2, [14, 14], 14, ASIA, 3, 0, ['Al Ain', 'Shabab Al Ahli', 'Al Wasl']);
+  add('qatar', 'Qatar', ['Qatar Stars League', 'Second Division'], ['Stars League', 'Second Division'], 'Emir Cup', 1, [12, 8], 14, ASIA, 3, 0, ['Al Sadd', 'Al-Gharafa', 'Al-Shamal']);
   add('sweden', 'Sweden', ['Allsvenskan', 'Superettan'], ['Allsvenskan', 'Superettan'], 'Svenska Cupen', 2, [16, 16], 18, EURO, 1);
   add('saudi', 'Saudi Arabia', ['Saudi Pro League', 'First Division League'], ['Pro League', 'First Division'], "King's Cup", 3, [18, 18], 16, ASIA, 5, 0, ['Al-Ahli', 'Al-Nassr', 'Al-Hilal', 'Al-Qadsiah', 'Al-Ittihad']);
   add('japan', 'Japan', ['J1 League', 'J2 League'], ['J1', 'J2'], "Emperor's Cup", 3, [20, 20], 22, ASIA, 5, 1, ['Kashima Antlers', 'Kashiwa Reysol', 'Kyoto Sanga', 'Vissel Kobe', 'Gamba Osaka']);
 }
+const homeRows = w => w === 'nordic' ? CLUBS : w === 'iran' ? IR.clubs : LG[w];
 // every club row of a world: the home leagues, then the foreign clubs met in the continental cup
 function clubRows(w) {
   if (w === 'nordic') return CLUBS;
-  const W = WORLD[w], home = w === 'iran' ? IR.clubs : LG[w]; let pool;
+  const W = WORLD[w], home = homeRows(w); let pool;
   if (W.cont === ASIA) { const have = new Set(home.map(c => c[0])); pool = [...IR.asia, ...IR.clubs.slice(0, 4).filter(c => IR.start.includes(c[0])).map(c => { const r = [...c]; r[6] = 2; r[11] = 'Iran'; return r; })].filter(c => !have.has(c[0])); }
   else {
-    pool = [...['england', 'spain', 'germany', 'italy'].filter(k => k !== w).flatMap(k => LG[k].slice(0).filter(c => c[6] === 0).sort((a, b) => b[7] - a[7]).slice(0, 5)), ...LG.euro].sort((a, b) => b[7] - a[7]).slice(0, 32 - W.n);
+    const have = new Set(home.map(c => c[0]));
+    pool = (W.cont === LIBERTA ? [...LG.liberta] : [...['england', 'spain', 'germany', 'italy'].filter(k => k !== w).flatMap(k => LG[k].slice(0).filter(c => c[6] === 0).sort((a, b) => b[7] - a[7]).slice(0, 5)), ...LG.euro.filter(c => !have.has(c[0]))]).sort((a, b) => b[7] - a[7]).slice(0, 32 - W.n);
     let a = 16 - W.n, b = 16; pool = pool.map((c, i) => { const r = [...c]; r[6] = (i % 2 && b) || !a ? (b--, 3) : (a--, 2); return r; });
   }
   return [...home, ...pool];
@@ -146,13 +159,13 @@ const full = c => c.div > 1 ? SHORT : TEMPLATE; // squad size: foreign clubs car
 
 let S = null; // the whole career
 const world = () => WORLD[S.w || 'nordic'];
-const divSize = d => S.clubs.filter(c => c.div === d).length, divRounds = d => divSize(d) * 2 - 2;
+const divSize = d => S.clubs.filter(c => c.div === d).length, divRounds = d => (divSize(d) + divSize(d) % 2) * 2 - 2;
 
 /* ---------- players ---------- */
 const rate = (at, pos) => { let s = 0; const w = W[pos]; for (let i = 0; i < 6; i++) s += w[i] * at[i]; return s; };
 const ovr = p => Math.round(rate(p.at, p.pos));
 function makePlayer(pos, q, age, cl) {
-  const co = cl >= 0 ? club(cl).co : S.w !== 'nordic' && S.clubs[0] ? S.clubs[0].co : '', away = { Iran: .07, 'Saudi Arabia': .2, UAE: .35, Qatar: .35, England: .55, Italy: .5, Spain: .4, Germany: .45, Sweden: .22, Japan: .12 }[co] ?? .25;
+  const co = cl >= 0 ? club(cl).co : S.w !== 'nordic' && S.clubs[0] ? S.clubs[0].co : '', away = { Iran: .07, 'Saudi Arabia': .2, UAE: .35, Qatar: .35, England: .55, Italy: .5, Spain: .4, Germany: .45, Sweden: .22, Japan: .12, France: .45, Portugal: .5, Netherlands: .35, Turkey: .4, Belgium: .5, Scotland: .45, Norway: .22, Brazil: .1, 'South Korea': .1 }[co] ?? .25;
   const nat = co && R() > away ? co : pick(co ? HOMEN.slice(4) : NATS), nm = NAMES[nat];
   const at = SHAPE[pos].map(d => q + d + gauss() * 7);
   const fix = q - rate(at, pos);
@@ -425,11 +438,11 @@ const winner = M => { const s = M.pens || M.score; return s[0] === s[1] ? -1 : s
 /* ---------- season ---------- */
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = ri(0, i);[a[i], a[j]] = [a[j], a[i]]; } return a; }
 function roundRobin(ids) {
-  const t = shuffle([...ids]), n = t.length, out = [];
+  const t = shuffle([...ids]); if (t.length % 2) t.push(-1); const n = t.length, out = []; // with an odd number, one club rests each round
   for (let r = 0; r < n - 1; r++) {
     const m = [];
     for (let i = 0; i < n / 2; i++) { const a = t[i], b = t[n - 1 - i]; m.push((r + (i ? i : 0)) % 2 ? [a, b, -1, -1] : [b, a, -1, -1]); }
-    out.push(m); t.splice(1, 0, t.pop());
+    out.push(m.filter(f => f[0] >= 0 && f[1] >= 0)); t.splice(1, 0, t.pop());
   }
   return [...out, ...out.map(r => r.map(([h, a]) => [a, h, -1, -1]))];
 }
@@ -553,7 +566,7 @@ function finishDay(played) {
   if (c.bal < 0) { S.conf -= 2; if (S.day % 4 === 0) mail('The club is in debt', 'The board want the overdraft cleared. Sell players or cut the wage bill.'); }
   S.conf = clamp(S.conf, 0, 100);
   matchday(played, mine, type);
-  weekly(); S.day++; S.tick++;
+  weekly(); S.day++; S.tick++; jobDay();
   if (windowOpen()) { aiMarket(); offers(); }
   const lr = type === 'L' ? leagueRound() : 0, win = world().win;
   if (lr === win[0] || lr === win[2]) mail('Transfer window closed', lr === win[0] ? `It opens again after round ${win[1]}. You can still sign free agents.` : 'That was the last chance this season. You can still sign free agents.');
@@ -682,7 +695,8 @@ function endSeason() {
   if (pos === 1) { S.trophies.push([S.season, world().divs[div]]); }
   S.cash += pos <= S.target ? salary() * 8 : 0; if (S.deal && S.deal.t && pos <= S.target) money(S.deal.t, 'Shirt sponsor');
   S.conf = clamp(S.conf + (pos <= S.target ? 14 : (S.target - pos) * 4) + (pos === 1 ? 10 : 0), 0, 100); out.hit = pos <= S.target;
-  S.hist.unshift([S.season, S.me, div, pos, S.cup.win === S.me ? 1 : 0]);
+  S.hist.unshift([S.season, S.me, div, pos, S.cup.win === S.me ? 1 : 0, me.name, world().short[div]]);
+  S.rep = clamp(S.rep + clamp((S.target - pos) * .35, -2.5, 2.5) + (pos <= S.target ? .8 : 0) + (pos === 1 ? 2 - div : 0) + (out.cup === S.me ? 1 : 0) + (out.acl === S.me ? 3 : 0), 45, 95); if (S.rep < me.q) S.rep += (me.q - S.rep) * .3;
   T.forEach((t, d) => t.forEach((r, i) => { club(r.id).last = i + 1 + d * n; const e = (n + 1 - 2 * i) * 12 / n; club(r.id).q = clamp(club(r.id).q + e * .06, 48, 92); }));
   const low = Math.min(...T[0].map(r => club(r.id).q));
   out.up.forEach(id => { club(id).div = 0; club(id).q = Math.max(club(id).q, low - 1) + 1; }); out.down.forEach(id => { club(id).div = 1; club(id).q -= 1.5; });
@@ -713,7 +727,8 @@ function endSeason() {
   while (squad(S.me).length < 18) makePlayer(pick(POS), Math.round(me.q - 12), 18, S.me);
   numberSquad(S.me);
   S.last = out; S.over = 0; S.led = {}; newSeason(); fixXI(); if (S.own === S.me) S.conf = 60; seasonDeals(); medals();
-  if (S.conf < 12) S.sacked = 1;
+  if (S.conf < 12) S.sacked = 1; S.mail.forEach(m => { if (m.job && !m.done) m.done = 'Offer expired'; }); vacancies();
+  if (out.hit && !S.sacked && S.own !== S.me) for (let i = 0; i < (pos === 1 ? 2 : 1); i++) headhunt();
   mail(`Season ${S.season} begins`, `The board's target: ${targetText().toLowerCase()}. The transfer window is open until round ${world().win[0]}.`);
   return out;
 }
@@ -723,8 +738,9 @@ function youth(c, out) { for (let i = 0; i < 3; i++) { const p = makePlayer(pick
 const rich = () => { const q = S.clubs.filter(c => c.div === 0).map(c => c.q); return Math.round(Math.exp((q.reduce((a, b) => a + b, 0) / q.length - 68) * .09) * 20) / 20; }; // how much money a league has
 const freeQ = () => { const q = club(S.me) ? club(S.me).q : 65; return clamp(Math.round(q - 8 + gauss() * 7), 44, 80); };
 function migrate() { // fields added after version 1.1
-  const D = { own: -1, cash: 0, tp: 1, build: [], staff: { co: 1, ph: 1, sc: 1 }, bud: null, deal: null, deals: [], press: null, ach: [], rec: { w: 0, d: 0, l: 0, buy: 0, sell: 0 }, sale: 0, spent: 0, roles: Array(11).fill(-1), prep: 0, fk: 0, fan: 55, sl: [], prom: {}, un: {}, tk: {}, mo: null, totw: null, awards: [], asub: 1, coach: 0, help: 0 };
+  const D = { own: -1, cash: 0, tp: 1, build: [], staff: { co: 1, ph: 1, sc: 1 }, bud: null, deal: null, deals: [], press: null, ach: [], rec: { w: 0, d: 0, l: 0, buy: 0, sell: 0 }, sale: 0, spent: 0, roles: Array(11).fill(-1), prep: 0, fk: 0, fan: 55, sl: [], prom: {}, un: {}, tk: {}, mo: null, totw: null, awards: [], asub: 1, coach: 0, help: 0, pay: 1, vac: null, jobs: null, hire: null };
   for (const k in D) if (S[k] === undefined) S[k] = D[k];
+  if (S.clubs[S.me]) { if (S.rep === undefined) S.rep = club(S.me).q + Math.min(4, S.trophies.length); if (!S.jobs) S.jobs = [[S.season, club(S.me).name, world().name]]; S.hist.forEach(h => { if (h.length < 7) h.push(club(h[1]).name, world().short[h[2]]); }); }
   if (!S.bud && S.fx) setBudget(); if (!S.bud) S.bud = { t: 0, w: 0, asked: 0 };
 }
 // season budget: transfer money and a ceiling for wages, both can be shifted
@@ -750,7 +766,7 @@ function sponsorOffers() {
 function seasonDeals() { setBudget(); S.deal = null; sponsorOffers(); }
 const STAFF = { co: ['Coaches', 'Players improve faster'], ph: ['Physios', 'Quicker recovery and shorter injuries'], sc: ['Scouts', 'More scouts out at once'] };
 const staffCost = k => roundMoney(35000 * rich() * S.staff[k] ** 1.7), staffWage = () => Math.round(Object.values(S.staff).reduce((s, l) => s + l * l, 0) * 350 * rich() * 27 / S.cal.length);
-const salary = () => Math.max(300, Math.round(wageBill(S.me) * .03));
+const salary = () => Math.max(300, Math.round(wageBill(S.me) * .03 * (S.pay || 1)));
 // the stadium: four stands and extras
 const STANDS = ['Main stand', 'East stand', 'North end', 'South end'];
 const EXTRA = { shop: ['Club shop', 'Fans spend more'], food: ['Food stalls', 'Fans spend more'], vip: ['VIP boxes', 'Wealthy guests, high income'], park: ['Car park', 'Bigger crowds'], screen: ['Big screens', 'Bigger crowds'], pitch: ['Pitch care', 'Fewer injuries in home matches'], lights: ['Floodlights', 'Bigger crowds at night'] };
@@ -885,14 +901,61 @@ function newGame(me, name, w = 'nordic', owner, own) {
   }
   for (let i = 0; i < 40; i++) makePlayer(pick(POS), freeQ(), ri(19, 33), -1);
   if (own) Object.assign(club(me), own); // a club the player created takes this place in the league
-  if (owner) { S.own = me; S.cash = roundMoney(4e6 * rich()); }
+  migrate(); if (owner) { S.own = me; S.cash = roundMoney(4e6 * rich()); }
   newSeason(); seasonDeals(); S.tac.f = bestForm(me); S.xi = autoXI(me, S.tac.f);
   mail(`Welcome to ${club(me).name}`, `The board's target this season: ${targetText().toLowerCase()}. You have ${eur(club(me).bal)} to spend, and the transfer window is open until round ${world().win[0]}.`);
   return S;
 }
+/* ---------- the job market ---------- */
+// a job is { w: world, id: club }. Clubs abroad are read from the league lists, because only one country is simulated at a time
+const jobClub = j => { if (j.w === S.w) return club(j.id); const r = homeRows(j.w)[j.id]; return { id: j.id, w: j.w, name: r[0], sh: r[1], c1: r[2], c2: r[3], pat: r[4], cr: r[5], div: r[6], q: r[7], st: r[8], cap: r[9] }; };
+const jobPay = c => Math.max(300, Math.round(150 * Math.exp((c.q - 42) * .125) * .66 / 10) * 10);
+const jobChance = c => clamp(.55 + (S.rep + (S.conf - 55) * .05 + 1 - c.q) * .1, 0, .95); // your name against the size of the club
+function jobPool(abroad, lo, hi) {
+  const h = abroad ? Object.keys(WORLD).filter(w => w !== 'nordic' && w !== S.w).flatMap(w => homeRows(w).map((r, id) => ({ w, id, q: r[7] })).filter((j, i) => homeRows(w)[i][6] < 2)) : S.clubs.filter(c => c.div < 2 && c.id !== S.me).map(c => ({ w: S.w, id: c.id, q: c.q }));
+  return shuffle(h.filter(j => j.q >= lo && j.q <= hi)).map(({ w, id }) => ({ w, id }));
+}
+function vacancies() {
+  const r = S.rep, spread = L => { const seen = {}; return L.filter(j => !(seen[j.w] = (seen[j.w] || 0) + 1) || seen[j.w] < 2); };
+  // at home, clubs doing worse than they should are the ones that look for a manager
+  const bad = c => posOf(c.id) - S.clubs.filter(x => x.div === c.div && x.q > c.q).length;
+  const home = jobPool(0, r - 12, r + 7).sort((a, b) => bad(club(b.id)) - bad(club(a.id))).slice(0, 3);
+  S.vac = [...home, ...spread(jobPool(1, r - 8, r + 5)).slice(0, 5)]; S.vacAt = S.tick;
+}
+function offerJob(j, hunt) { // a club that comes to you pays more than you earn now
+  const c = jobClub(j), far = j.w !== S.w, pay = Math.round(hunt ? Math.max(jobPay(c), salary() * 1.15) : jobPay(c));
+  mail(`${c.name} want you as manager`, `${far ? `${WORLD[j.w].name}, ` : ''}${WORLD[j.w].divs[c.div]}. They pay ${eur(pay)} each match day and you earn ${eur(salary())} now. You have three match days to answer.`, { job: { w: j.w, id: j.id, pay, x: S.tick + 3 } });
+}
+function headhunt() { // a club comes to you
+  const q = club(S.me).q, open = S.mail.filter(m => m.job && !m.done).map(m => m.job), L = [...jobPool(0, q - 1, S.rep + 3), ...jobPool(1, q - 1, S.rep + 3).slice(0, 12)].filter(j => jobClub(j).div <= club(S.me).div && jobChance(jobClub(j)) > .4 && !open.some(o => o.w === j.w && o.id === j.id));
+  if (L.length) offerJob(pick(L), 1);
+}
+function jobDay() {
+  S.mail.forEach(m => { if (m.job && !m.done && m.job.x < S.tick) m.done = 'Offer expired'; });
+  if (S.own === S.me || S.sacked) return;
+  for (const v of S.vac || []) if (v.st === 'sent') { const c = jobClub(v); if (R() < jobChance(c)) { v.st = 'yes'; offerJob(v); } else { v.st = 'no'; mail(`${c.name} chose someone else`, 'They thanked you for applying. Good results make bigger clubs listen.'); } }
+  if (!S.vac || S.tick - S.vacAt >= 8 && !S.vac.some(v => v.st === 'sent')) vacancies();
+  if (S.day > 5 && S.conf >= 58 && !S.mail.some(m => m.job && !m.done) && R() < (.025 + (S.conf - 58) * .0012) * 38 / S.cal.length) headhunt();
+}
+function askRaise() { const ok = S.conf >= 50 && S.pay < 3; if (ok) { S.pay = Math.round(S.pay * 130) / 100; S.conf = Math.min(100, S.conf + 2); } return ok; }
+function hiring() { // clubs that take you after the sack
+  if (!S.hire) {
+    S.rep = Math.max(45, Math.min(S.rep, club(S.me).q + 2) - 3); const r = S.rep, near = (abroad, n) => { let L = []; for (let d = 4; L.length < n && d < 50; d += 4) L = jobPool(abroad, r - d, r + 1); return L.length ? L : jobPool(abroad, 0, 99).sort((a, b) => jobClub(a).q - jobClub(b).q); }, seen = {};
+    S.hire = [...near(0, 3).slice(0, 3), ...near(1, 12).filter(j => !seen[j.w] && (seen[j.w] = 1)).slice(0, 3)];
+  }
+  return S.hire;
+}
+function acceptJob(j) {
+  if (j.w === S.w) takeJob(j.id);
+  else { // a new country: the old league stays behind, the manager's own story comes along
+    const k = {}; for (const x of ['trophies', 'hist', 'rec', 'ach', 'cash', 'jobs', 'rep', 'help', 'coach', 'asub', 'tp']) k[x] = S[x];
+    const season = S.season + (S.day > 0 ? 1 : 0); newGame(j.id, S.name, j.w); Object.assign(S, k, { season, own: -1 }); S.jobs.push([S.season, club(S.me).name, world().name]); vacancies();
+  }
+  if (j.pay) S.pay = clamp(j.pay / salary(), .3, 3);
+}
 function takeJob(cid) {
   S.build.forEach(finishBuild); S.build = [];
-  S.me = cid; S.sacked = 0; S.conf = 55; S.led = {}; S.bids = {}; S.mail = []; S.over = S.day >= S.cal.length ? 1 : 0; club(cid).bal = Math.max(club(cid).bal, 300000);
+  squad(S.me).forEach(p => p.lst = 0); S.me = cid; S.jobs.push([S.season, club(cid).name, world().name]); S.sacked = 0; S.hire = null; S.pay = 1; S.vac = null; S.conf = 55; S.led = {}; S.bids = {}; S.mail = []; S.over = S.day >= S.cal.length ? 1 : 0; club(cid).bal = Math.max(club(cid).bal, 300000);
   const e = S.clubs.filter(c => c.div === club(cid).div).sort((a, b) => b.q - a.q).findIndex(c => c.id === cid) + 1; S.target = aim(e);
   squad(cid).forEach(p => p.gr = 0); setBudget(); S.deal = null; sponsorOffers(); S.press = null; S.fan = 55; S.prom = {}; S.un = {}; S.mo = null; S.roles = Array(11).fill(-1); S.pk = S.fk = 0; S.tac.f = bestForm(cid); S.xi = autoXI(cid, S.tac.f);
   mail(`Welcome to ${club(cid).name}`, `A fresh start. The board's target: ${targetText().toLowerCase()}.`);
@@ -901,4 +964,4 @@ const PK = ['id', 'n', 'nat', 'a', 'pos', 'at', 'pot', 'cl', 'w', 'cy', 'fit', '
 function pack() { return JSON.stringify({ ...S, players: Object.values(S.players).map(p => PK.map(k => k === 'fit' || k === 'mor' || k === 'rs' ? Math.round(p[k] * 10) / 10 : p[k])) }); }
 function unpack(j) { const o = JSON.parse(j), P = {}; o.players.forEach(a => { const p = {}; PK.forEach((k, i) => p[k] = a[i]); if (p.ln === undefined) p.ln = -1; P[p.id] = p; }); o.players = P; S = o; S.w = S.w || 'nordic'; migrate(); return S; }
 
-if (typeof module !== 'undefined') module.exports = { newGame, get S() { return S; }, simOthers, finishDay, endSeason, pack, unpack, table, todays, squad, ovr, aclTable, world, WORLD, clubRows, clubValue, buyClub, sellClub, setBudget, shiftBudget, afford, startBuild, stad, facility, rich, salary, buildList, askBoard, forecast, bestPlan, usePlan, matchHelp, lessons, step, loanIn, loanOut, loanWhy, shout, talkTo, ROLES, SHOUTS, fixXI, takeJob, club, posOf, eur, wageBill, sponsorOf, upkeep, value, avgR, newMatch, playOut, bid, asking, sign, wants, demand, windowOpen, FORM, autoXI };
+if (typeof module !== 'undefined') module.exports = { newGame, get S() { return S; }, simOthers, finishDay, endSeason, pack, unpack, table, todays, squad, ovr, aclTable, world, WORLD, clubRows, clubValue, buyClub, sellClub, setBudget, shiftBudget, afford, startBuild, stad, facility, rich, salary, buildList, askBoard, forecast, bestPlan, usePlan, matchHelp, lessons, step, loanIn, loanOut, loanWhy, shout, talkTo, ROLES, SHOUTS, fixXI, takeJob, acceptJob, jobClub, jobPay, jobChance, hiring, vacancies, askRaise, headhunt, club, posOf, eur, wageBill, sponsorOf, upkeep, value, avgR, newMatch, playOut, bid, asking, sign, wants, demand, windowOpen, FORM, autoXI };
