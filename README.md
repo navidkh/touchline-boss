@@ -14,6 +14,7 @@ player talks, fan support and monthly awards. You can also create your own club.
 The coach forecasts your next match, suggests a plan, advises during matches and explains defeats. Difficulty is on the Club page.
 
 Every real league has two divisions with promotion and relegation. Play as a hired manager, or as an owner who can buy and sell clubs.
+You can own up to twenty clubs in any country. Hired managers run them while you decide on money, managers, signings, coaches, stadium and shops, and you can coach any one of them yourself.
 You earn a salary and bonuses, and can spend them on a home, a car, coaching licences, an agent, squad dinners, charity or shares under Club, My money.
 Other clubs, at home and abroad, offer good managers a job, and you can apply for one under Club, Jobs. Only one country is simulated at a time: when you move abroad your record comes along and the old league is dropped.
 Matches and the stadium are drawn in 3D with [three.js](https://threejs.org) (MIT), with a flat pitch as the fallback.
