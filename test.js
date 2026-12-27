@@ -18,3 +18,8 @@ for (const [me, w] of [[0, 'nordic'], [1, 'iran'], [30, 'iran'], [3, 'england'],
 }
 const avg = goals / games; assert(avg > 2 && avg < 4, 'goals per match ' + avg);
 console.log(`ok: ${games} matches, ${avg.toFixed(2)} goals each`);
+// every button action in ui.js needs its own name: a second one with the same name silently replaces the first
+{
+  const s = require('fs').readFileSync(require('path').join(__dirname, 'web/ui.js'), 'utf8'), from = s.indexOf('const A = {'), names = [...s.slice(from).matchAll(/(?:^\s*|\}, |\), )(\w+)(?:\([\w, ]*\) \{|: set\()/gm)].map(m => m[1]).filter(n => !['if', 'for', 'while', 'function', 'catch'].includes(n));
+  assert(from > 0 && names.length > 60); assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [], 'two actions share a name');
+}

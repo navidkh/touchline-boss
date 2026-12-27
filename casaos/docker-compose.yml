@@ -1,7 +1,7 @@
 name: touchline-boss
 services:
   touchline-boss:
-    image: ghcr.io/navidkh/touchline-boss:1.7.0
+    image: ghcr.io/navidkh/touchline-boss:1.7.1
     container_name: touchline-boss
     restart: unless-stopped
     environment:
